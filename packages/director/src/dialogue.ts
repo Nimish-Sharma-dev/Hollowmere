@@ -1,3 +1,4 @@
+import dialogueBank from '../../content/data/dialogue.json' with { type: 'json' };
 import type { ContentBundle, Id } from '../../shared/src/index.ts';
 import { Rng, hashSeed } from '../../engine/src/rng.ts';
 import { currentPhase } from '../../engine/src/state.ts';
@@ -53,24 +54,12 @@ export interface DialogueResult {
   usedPrefetch: boolean;
 }
 
-/** Template lines by angle (placeholder bank; the plan wants 6+ per NPC per angle later, T015). */
-const TEMPLATES: Record<Angle, string[]> = {
-  ask: ['{name} considers that for a moment. "I will tell you what I can."', '"That is a fair question," {name} says, choosing the words.', '{name} looks at you. "Ask it plainly, and I will answer plainly."'],
-  deflect: ['"Not now," {name} says, and turns the talk elsewhere.', '{name} shrugs. "Does it matter? There is work to do."', '"You would be better off asking someone else," {name} says.'],
-  confess: ['{name} lowers their voice. "There is something I have not said."', '"I should have told you sooner," {name} admits.', '{name} hesitates, then nods. "You deserve to hear it."'],
-  tease: ['{name} almost smiles. "You are persistent, I will give you that."', '"Careful," {name} says lightly. "You might learn something."', '{name} raises an eyebrow. "Is that how you open a conversation?"'],
-  warn: ['"Watch yourself," {name} says quietly.', '{name} glances around. "Not everyone here means well."', '"Be careful who you trust," {name} murmurs.'],
-  bargain: ['"Everything has a price," {name} says. "Name yours."', '{name} folds their arms. "What are you offering?"', '"We can talk terms," {name} allows.'],
-  gossip: ['{name} leans in. "You did not hear it from me, but..."', '"People are talking," {name} says.', '{name} lowers their voice. "Have you heard what they are saying?"'],
-  test: ['{name} studies you. "Tell me why I should trust you."', '"Prove it," {name} says, and waits.', '{name} says nothing for a long moment, watching.'],
-};
-
 export function fallbackDialogue(ctx: Pick<DialogueContext, 'content' | 'npcId' | 'angle' | 'seed'>): DialogueOutput {
   const card = ctx.content.npcs[ctx.npcId]!;
   const rng = new Rng(hashSeed(ctx.seed, 'fallback_dialogue', ctx.npcId, ctx.angle));
-  const line = rng.pick(TEMPLATES[ctx.angle]).replace('{name}', card.name);
+  const line = rng.pick(dialogueBank[ctx.npcId as keyof typeof dialogueBank]?.[ctx.angle] ?? [card.arrival ?? card.name]);
   const tic = card.tics && rng.chance(0.5) ? ` ${card.name} ${rng.pick(card.tics)}.` : '';
-  return { lines: [(line + tic).slice(0, 400)], mood: 'calm', memory_candidate: null, trust_delta: 0, reveals_clue_id: null, offers_action_id: null };
+  return { lines: [(card.name + ": " + line + tic).slice(0, 400)], mood: 'calm', memory_candidate: null, trust_delta: 0, reveals_clue_id: null, offers_action_id: null };
 }
 
 /** Clues this NPC may reveal: those of secrets they hold, and only when the gate is open. */
@@ -89,7 +78,7 @@ export function checkDialogue(out: DialogueOutput, ctx: DialogueContext): string
   return errs;
 }
 
-function buildVars(ctx: DialogueContext, typed: string): Record<string, unknown> {
+export function buildVars(ctx: DialogueContext, typed: string): Record<string, unknown> {
   const card = ctx.content.npcs[ctx.npcId]!;
   const npc = ctx.state.npcs[ctx.npcId]!;
   const cast = ctx.bible.cast_roles.find((c) => c.npc_id === ctx.npcId);

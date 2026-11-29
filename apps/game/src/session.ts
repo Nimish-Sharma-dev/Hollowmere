@@ -1,7 +1,8 @@
 import type { ContentBundle } from "../../../packages/shared/src/index.ts";
 import { perform } from "../../../packages/engine/src/actions.ts";
 import type { Action } from "../../../packages/engine/src/actions.ts";
-import { createGame } from "../../../packages/engine/src/state.ts";
+import { newJourney, advanceJourney } from "./journey.ts";
+import { currentDay, createGame } from "../../../packages/engine/src/state.ts";
 import type { GameState } from "../../../packages/engine/src/state.ts";
 import { deserialize, serialize } from "../../../packages/engine/src/save.ts";
 import { checkInvariants } from "../../../packages/engine/src/invariants.ts";
@@ -15,6 +16,7 @@ import type { Point } from "./world.ts";
 import { SEASONS, WEATHERS } from "../../../packages/shared/src/index.ts";
 
 export interface Session {
+  journey: ReturnType<typeof newJourney>;
   version: 1;
   state: GameState;
   position: Point;
@@ -68,6 +70,7 @@ export function newSession(
     state.npcs[host.npc_id]!.override = { location, untilTick: 24 };
   }
   const session: Session = {
+    journey: newJourney(),
     version: 1,
     state,
     position,
@@ -101,10 +104,21 @@ export function act(s: Session, content: ContentBundle, action: Action) {
     if (!n || distance(s.position, n) > 1.8)
       return { ok: false, reason: "Move closer to the resource." } as const;
   }
+  const dayBefore = currentDay(s.state),
+    logBefore = s.state.eventLog.length;
   const result = perform(s.state, content, action);
   if (result.ok && action.type === "build")
     for (const building of s.state.structures)
       if (!s.builtAt[building.id]) s.builtAt[building.id] = { ...s.position };
+  if (result.ok)
+    advanceJourney(
+      s,
+      content,
+      action,
+      dayBefore,
+      logBefore,
+      nearbyNpcs(s, content),
+    );
   return result;
 }
 export function nearbyNpcs(s: Session, content: ContentBundle) {
@@ -217,6 +231,7 @@ export function loadSession(text: string, content: ContentBundle): Session {
   for (const id of Object.keys(s.state.nodes))
     if (!NODES.some((n) => n.id === id && n.def === s.state.nodes[id]!.def))
       throw new Error("Unknown resource");
+  s.journey = { ...newJourney(), ...s.journey };
   s.position = safePosition(s.position);
   return s;
 }

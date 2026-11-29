@@ -1,0 +1,164 @@
+{
+  "gate_arrival": [
+    {
+      "sprite": "oak_tree",
+      "x": 3,
+      "y": 23
+    },
+    {
+      "sprite": "shelter",
+      "x": 22,
+      "y": 24
+    },
+    {
+      "sprite": "player",
+      "x": 56,
+      "y": 31
+    },
+    {
+      "sprite": "npc",
+      "x": 84,
+      "y": 29
+    },
+    {
+      "sprite": "oak_tree",
+      "x": 100,
+      "y": 25
+    }
+  ],
+  "village_square": [
+    {
+      "sprite": "workshop",
+      "x": 4,
+      "y": 23
+    },
+    {
+      "sprite": "npc",
+      "x": 26,
+      "y": 30
+    },
+    {
+      "sprite": "berry_bush",
+      "x": 46,
+      "y": 35
+    },
+    {
+      "sprite": "player",
+      "x": 62,
+      "y": 31
+    },
+    {
+      "sprite": "npc",
+      "x": 92,
+      "y": 32
+    }
+  ],
+  "meeting_hall": [
+    {
+      "sprite": "shelter",
+      "x": 10,
+      "y": 22
+    },
+    {
+      "sprite": "npc",
+      "x": 36,
+      "y": 33
+    },
+    {
+      "sprite": "player",
+      "x": 56,
+      "y": 32
+    },
+    {
+      "sprite": "npc",
+      "x": 77,
+      "y": 32
+    },
+    {
+      "sprite": "fire",
+      "x": 93,
+      "y": 33
+    }
+  ],
+  "forge_interior": [
+    {
+      "sprite": "stone_outcrop",
+      "x": 6,
+      "y": 34
+    },
+    {
+      "sprite": "workshop",
+      "x": 26,
+      "y": 23
+    },
+    {
+      "sprite": "fire",
+      "x": 46,
+      "y": 34
+    },
+    {
+      "sprite": "player",
+      "x": 65,
+      "y": 32
+    },
+    {
+      "sprite": "npc",
+      "x": 89,
+      "y": 32
+    }
+  ],
+  "chapel_interior": [
+    {
+      "sprite": "oak_tree",
+      "x": 8,
+      "y": 26
+    },
+    {
+      "sprite": "shelter",
+      "x": 30,
+      "y": 22
+    },
+    {
+      "sprite": "npc",
+      "x": 49,
+      "y": 32
+    },
+    {
+      "sprite": "player",
+      "x": 68,
+      "y": 31
+    },
+    {
+      "sprite": "oak_tree",
+      "x": 98,
+      "y": 26
+    }
+  ],
+  "cemetery_monument": [
+    {
+      "sprite": "oak_tree",
+      "x": 8,
+      "y": 25
+    },
+    {
+      "sprite": "stone_outcrop",
+      "x": 35,
+      "y": 34
+    },
+    {
+      "sprite": "berry_bush",
+      "x": 49,
+      "y": 35
+    },
+    {
+      "sprite": "player",
+      "x": 77,
+      "y": 32
+    },
+    {
+      "sprite": "oak_tree",
+      "x": 97,
+      "y": 23
+    }
+  ]
+}

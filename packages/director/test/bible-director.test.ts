@@ -27,6 +27,7 @@ test('lore lint catches broken libraries', () => {
   l.crises['poisoned_well']!.eventTag = 'crisis_nothing';
   l.kits['forager']!.items.push({ item: 'unobtainium', qty: 1 });
   delete l.roleMotives['friend'];
+  for(const s of Object.values(l.secrets))s.holderRoles=s.holderRoles.filter(r=>r!=='cult_leader');
   l.secrets['night_rites']!.crisisIds = ['nonexistent_crisis'];
   const e = lintLore(l, content).join('\n');
   for (const needle of ['secret grain_cellar: needs at least 2 clues', 'unknown location atlantis', 'crisis poisoned_well: only 0 event(s)', 'kit forager: unknown item unobtainium', 'role friend: no hidden motive', 'unknown crisis nonexistent_crisis', 'no secret fits antagonist role']) assert.ok(e.includes(needle), needle);
@@ -257,7 +258,7 @@ test('the Director validator rejects invented ids, bad assignments, quota breaks
   assert.match(check((o) => void (o.tone = 'slapstick')), /unknown tone/);
   assert.match(check((o) => void (o.foreshadow_clue_id = 'not_a_clue')), /unknown foreshadow clue/);
   assert.match(check((o) => void (o.dilemma_template_id = 'dilemma_1')), /dilemma_template_id/);
-  assert.match(check((o) => void (o.rumor_seed = 'a rumor')), /rumor_seed/);
+  assert.match(check((o) => void (o.rumor_seed = ' '.repeat(201))), /rumor_seed/);
   assert.match(check((o) => void (o.plan_ahead = ['one'])), /at least 2/);
   const skewed = { beats: [], stanceCounts: { mirror: 0, challenge: 0, wildcard: 0 }, foreshadowed: false };
   skewed.stanceCounts[good.stance] = 20;

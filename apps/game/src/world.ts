@@ -1,10 +1,11 @@
+import { NEW_BUILDINGS } from "./expansion.ts";
 export interface Point {
   x: number;
   y: number;
 }
 export const TILE = 16,
-  WIDTH = 48,
-  HEIGHT = 36;
+  WIDTH = 80,
+  HEIGHT = 60;
 export const LOCATIONS: Record<string, Point> = {
   forge: { x: 13, y: 11 },
   mill: { x: 36, y: 10 },
@@ -34,7 +35,10 @@ export const NODES = [
   { id: "stone_02", def: "stone_outcrop", x: 14, y: 21 },
   { id: "iron_01", def: "iron_vein", x: 10, y: 10 },
 ];
-export const BUILDINGS = Object.entries(LOCATIONS).filter(
+export const BUILDINGS = Object.entries({
+  ...LOCATIONS,
+  ...NEW_BUILDINGS,
+}).filter(
   ([id]) => !["well", "village_gate", "forest_edge", "farm"].includes(id),
 );
 export function villageSource(): string[] {
@@ -42,7 +46,7 @@ export function villageSource(): string[] {
     Array.from({ length: WIDTH }, (_, x) =>
       x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1
         ? "#"
-        : x > 41 && y >= 8 && y <= 16
+        : x > 41 && x < 47 && y >= 8 && y <= 16
           ? "~"
           : ".",
     ),
@@ -61,6 +65,38 @@ export function villageSource(): string[] {
     const end = p.y < 18 ? 18 : 30;
     for (let y = Math.min(p.y, end); y <= Math.max(p.y, end); y++)
       grid[y]![p.x] = "=";
+  }
+  // New roads open the former east/south boundary without moving the old town.
+  const road = (x1: number, y1: number, x2: number, y2: number) => {
+    for (let y = y1; y <= y2; y++)
+      for (let x = x1; x <= x2; x++) grid[y]![x] = "=";
+  };
+  road(24, 18, 73, 18);
+  road(48, 18, 49, 54);
+  road(24, 31, 24, 55);
+  road(10, 34, 72, 35);
+  road(50, 12, 73, 12);
+  road(50, 20, 73, 20);
+  road(72, 12, 72, 35);
+  road(50, 25, 72, 25);
+  road(10, 44, 32, 44);
+  road(10, 46, 70, 47);
+  road(10, 53, 45, 53);
+  for (const [id, p] of Object.entries(NEW_BUILDINGS)) {
+    const lane =
+      p.x >= 50
+        ? p.y < 12
+          ? 12
+          : p.y < 20
+            ? 20
+            : 34
+        : p.y < 40
+          ? 40
+          : p.y < 46
+            ? 46
+            : 53;
+    road(p.x, p.y, p.x, lane);
+    if (id === "storehouse") road(20, 40, 24, 40);
   }
   for (const [id, p] of BUILDINGS) {
     const home = id.startsWith("home_");

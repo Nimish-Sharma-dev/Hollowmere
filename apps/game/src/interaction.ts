@@ -1,3 +1,4 @@
+import { nearbyResident } from "./expansion.ts";
 /** What the player could act on right now. One place decides it, so the prompt, the E key and the toolbar agree. */
 import type { ContentBundle } from "../../../packages/shared/src/index.ts";
 import { npcLocation } from "../../../packages/engine/src/village.ts";
@@ -9,6 +10,8 @@ import type { Point } from "./world.ts";
 export type Target =
   | { kind: "node"; id: string; def: string; label: string; spent: boolean }
   | { kind: "npc"; id: string; label: string }
+  | { kind: "resident"; id: string; label: string }
+  | { kind: "monument"; label: string }
   | { kind: "wolf"; label: string };
 
 const VERBS: Record<string, string> = {
@@ -55,6 +58,14 @@ export function npcPoints(
 }
 
 export function findTarget(s: Session, content: ContentBundle): Target | null {
+  if (
+    s.journey.monuments.some(
+      (m) =>
+        LOCATIONS[m.location] &&
+        distance(s.position, LOCATIONS[m.location]!) < 1.2,
+    )
+  )
+    return { kind: "monument", label: "Read the traveller’s monument" };
   const node = [...NODES]
     .sort((a, b) => distance(s.position, a) - distance(s.position, b))
     .find((n) => distance(s.position, n) < 1.8);
@@ -77,6 +88,13 @@ export function findTarget(s: Session, content: ContentBundle): Target | null {
       kind: "npc",
       id: npc,
       label: `Talk to ${content.npcs[npc]!.name}`,
+    };
+  const resident = nearbyResident(s);
+  if (resident)
+    return {
+      kind: "resident",
+      id: resident.id,
+      label: `Talk to ${resident.name}`,
     };
   if (distance(s.position, LOCATIONS.forest_edge!) < 3)
     return { kind: "wolf", label: "Watch the tree line" };

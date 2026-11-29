@@ -1,11 +1,16 @@
-# Human verification checklist (engine lane)
+# Hollowmere M1–M6 handoff
 
-1. `node -v` must be 22.18 or newer. Then: `npm install` (only typescript + @types/node) and `npm run verify`.
-   Expect: typecheck clean, 116 tests passing. Send me any error text verbatim.
-2. `npm run sim -- 1 30 autumn` prints a 30-day summary (seed, days, start season are arguments). Try a few seeds.
-3. Read `docs/ENGINE.md` "Decisions worth knowing" and confirm you agree with each one.
-4. Skim `packages/engine/src/config.ts`: day length, temperatures, decay rates and combat numbers are the
-   knobs you will tune after a real playtest.
-5. Nothing else needs a human until a client exists (T011+).
-6. `npm run content:lint` prints lint results and the coverage table for the placeholder data (0 errors, 0 warnings expected).
-7. Read `docs/CAST.md` (the 8 starter NPCs). This is the only human approval M1 needs. Tell me what to change.
+Use Node 22.18 or later and pnpm. From the repository root, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the local URL printed by Vite. Begin at the campfire for a story with a crisis clock and Director decisions. Explore starts a sandbox village.
+
+## Verification
+
+- `pnpm verify` runs the package and client suites, content and asset validation, map compilation, production build, client boundary check, formatting and the stance, rumor and ending simulations.
+- `pnpm test:e2e` runs Playwright on desktop and mobile using Edge. Set PLAYWRIGHT_CHANNEL to an installed Chromium channel if needed.
+- `pnpm director:sim 1000 3` checks 6,000 decision points for eligibility and invariant violations.
+- `pnpm chronicle:test`, `pnpm legends:test` and `pnpm daily:test` exercise the respective offline fixtures.
+
+## Hosted play
+
+Configure the owned run and user access token using `proxyTransport` as described in [M2/M4 integration](docs/M2_M4.md). Deploy the daily-modifier and ghost-legends functions alongside the existing llm-proxy and apply the database migrations. The authenticated transport reads the shared daily condition, requests P3 decisions and P4 dialogue, loads prior legends, and submits the finished run once. Local play keeps legends and the Chronicle on the device.
+
+See [acceptance items](docs/tasks/BLOCKERS.md) and the [art review board](docs/ART_REVIEW.md).

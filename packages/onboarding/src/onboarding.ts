@@ -18,7 +18,21 @@ import type { Answers } from "./questions.ts";
 
 /** A browser-safe boundary: a transport sends variables to M3's authenticated proxy, never provider prompts. */
 export interface StoryTransport {
-  complete(id: "P1" | "P2", vars: Record<string, unknown>): Promise<unknown>;
+  runId?: string;
+  readLegends?(): Promise<
+    import("../../director/src/legends.ts").GhostLegend[]
+  >;
+  finishLegend?(
+    legend: import("../../director/src/legends.ts").GhostLegend,
+  ): Promise<void>;
+  readDaily?(): Promise<{
+    day: string;
+    modifier: import("../../director/src/daily.ts").DailyModifierOutput;
+  }>;
+  complete(
+    id: "P1" | "P2" | "P3" | "P4",
+    vars: Record<string, unknown>,
+  ): Promise<unknown>;
 }
 export interface RunSetup {
   seed: number;

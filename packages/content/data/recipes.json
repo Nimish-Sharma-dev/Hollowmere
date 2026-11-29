@@ -84,5 +84,787 @@
     ],
     "station": "workshop",
     "ticks": 8
+  },
+  "kindling": {
+    "id": "kindling",
+    "output": {
+      "item": "kindling",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "wood",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "charcoal": {
+    "id": "charcoal",
+    "output": {
+      "item": "charcoal",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "kindling",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "wood_peg": {
+    "id": "wood_peg",
+    "output": {
+      "item": "wood_peg",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "wood",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "bark_strip": {
+    "id": "bark_strip",
+    "output": {
+      "item": "bark_strip",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "wood",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "leather": {
+    "id": "leather",
+    "output": {
+      "item": "leather",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "hide",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "sinew": {
+    "id": "sinew",
+    "output": {
+      "item": "sinew",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "hide",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "cord": {
+    "id": "cord",
+    "output": {
+      "item": "cord",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "bark_strip",
+        "qty": 2
+      }
+    ],
+    "ticks": 2
+  },
+  "flint": {
+    "id": "flint",
+    "output": {
+      "item": "flint",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "stone",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "iron_blank": {
+    "id": "iron_blank",
+    "output": {
+      "item": "iron_blank",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_ore",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "berry_tart": {
+    "id": "berry_tart",
+    "output": {
+      "item": "berry_tart",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "bread",
+        "qty": 1
+      },
+      {
+        "item": "berries",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "meat_pie": {
+    "id": "meat_pie",
+    "output": {
+      "item": "meat_pie",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "cooked_meat",
+        "qty": 1
+      },
+      {
+        "item": "bread",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "trail_ration": {
+    "id": "trail_ration",
+    "output": {
+      "item": "trail_ration",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "bread",
+        "qty": 1
+      },
+      {
+        "item": "berries",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "berry_compote": {
+    "id": "berry_compote",
+    "output": {
+      "item": "berry_compote",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "berries",
+        "qty": 1
+      },
+      {
+        "item": "kindling",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "jerky": {
+    "id": "jerky",
+    "output": {
+      "item": "jerky",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "raw_meat",
+        "qty": 1
+      },
+      {
+        "item": "charcoal",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "hearth_toast": {
+    "id": "hearth_toast",
+    "output": {
+      "item": "hearth_toast",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "bread",
+        "qty": 1
+      },
+      {
+        "item": "kindling",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "hunters_stew": {
+    "id": "hunters_stew",
+    "output": {
+      "item": "hunters_stew",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "raw_meat",
+        "qty": 1
+      },
+      {
+        "item": "berries",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "smoked_haunch": {
+    "id": "smoked_haunch",
+    "output": {
+      "item": "smoked_haunch",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "raw_meat",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "berry_glazed_roast": {
+    "id": "berry_glazed_roast",
+    "output": {
+      "item": "berry_glazed_roast",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "berries",
+        "qty": 1
+      },
+      {
+        "item": "cooked_meat",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "fire"
+  },
+  "camp_sandwich": {
+    "id": "camp_sandwich",
+    "output": {
+      "item": "camp_sandwich",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "jerky",
+        "qty": 1
+      },
+      {
+        "item": "bread",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "leather_vest": {
+    "id": "leather_vest",
+    "output": {
+      "item": "leather_vest",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "leather",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "hide_mittens": {
+    "id": "hide_mittens",
+    "output": {
+      "item": "hide_mittens",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "hide",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "winter_boots": {
+    "id": "winter_boots",
+    "output": {
+      "item": "winter_boots",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "leather",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "lined_hood": {
+    "id": "lined_hood",
+    "output": {
+      "item": "lined_hood",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "hide",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "trapper_coat": {
+    "id": "trapper_coat",
+    "output": {
+      "item": "trapper_coat",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "fur_cloak",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "leather_wrap": {
+    "id": "leather_wrap",
+    "output": {
+      "item": "leather_wrap",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "leather",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "storm_mantle": {
+    "id": "storm_mantle",
+    "output": {
+      "item": "storm_mantle",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "wool_coat",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "splint": {
+    "id": "splint",
+    "output": {
+      "item": "splint",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "wood_peg",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "pressure_wrap": {
+    "id": "pressure_wrap",
+    "output": {
+      "item": "pressure_wrap",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "leather",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "field_dressing": {
+    "id": "field_dressing",
+    "output": {
+      "item": "field_dressing",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "bandage",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "padded_splint": {
+    "id": "padded_splint",
+    "output": {
+      "item": "padded_splint",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "splint",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "field_kit": {
+    "id": "field_kit",
+    "output": {
+      "item": "field_kit",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "field_dressing",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "flint_hatchet": {
+    "id": "flint_hatchet",
+    "output": {
+      "item": "flint_hatchet",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "flint",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "iron_hatchet": {
+    "id": "iron_hatchet",
+    "output": {
+      "item": "iron_hatchet",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_blank",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "woodsmans_axe": {
+    "id": "woodsmans_axe",
+    "output": {
+      "item": "woodsmans_axe",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_hatchet",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "flint_pick": {
+    "id": "flint_pick",
+    "output": {
+      "item": "flint_pick",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "flint",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "miners_pick": {
+    "id": "miners_pick",
+    "output": {
+      "item": "miners_pick",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_blank",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "quarry_pick": {
+    "id": "quarry_pick",
+    "output": {
+      "item": "quarry_pick",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "miners_pick",
+        "qty": 1
+      },
+      {
+        "item": "wood",
+        "qty": 2
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "walking_staff": {
+    "id": "walking_staff",
+    "output": {
+      "item": "walking_staff",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "wood",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "stone_club": {
+    "id": "stone_club",
+    "output": {
+      "item": "stone_club",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "stone",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "flint_knife": {
+    "id": "flint_knife",
+    "output": {
+      "item": "flint_knife",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "flint",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "hunting_spear": {
+    "id": "hunting_spear",
+    "output": {
+      "item": "hunting_spear",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "flint",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 2
+  },
+  "iron_spear": {
+    "id": "iron_spear",
+    "output": {
+      "item": "iron_spear",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_blank",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "woods_blade": {
+    "id": "woods_blade",
+    "output": {
+      "item": "woods_blade",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_blank",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
+  },
+  "iron_cudgel": {
+    "id": "iron_cudgel",
+    "output": {
+      "item": "iron_cudgel",
+      "qty": 1
+    },
+    "inputs": [
+      {
+        "item": "iron_ore",
+        "qty": 1
+      },
+      {
+        "item": "cord",
+        "qty": 1
+      }
+    ],
+    "ticks": 4,
+    "station": "workshop"
   }
 }

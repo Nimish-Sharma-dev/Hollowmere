@@ -1,3 +1,4 @@
+import { NEW_BUILDINGS, RESIDENTS } from "../../apps/game/src/expansion.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -94,9 +95,17 @@ test("map collision blocks walls and all placements have connected walkable rout
     ])
       queue.push({ x: p.x + x!, y: p.y + y! });
   }
-  for (const point of [...Object.values(LOCATIONS), ...NODES])
+  for (const point of [
+    ...Object.values(LOCATIONS),
+    ...Object.values(NEW_BUILDINGS),
+    ...RESIDENTS.flatMap((r) => [r.home, r.work]).map((p) => ({
+      x: Math.floor(p.x),
+      y: Math.floor(p.y),
+    })),
+    ...NODES,
+  ])
     assert.ok(visited.has(`${point.x}:${point.y}`));
-  assert.equal(MAP.width, 48);
+  assert.equal(MAP.width, 80);
 });
 test("M1 gathering, station crafting and exact save roundtrip through client boundary", () => {
   const s = newSession(content, null);
@@ -319,4 +328,26 @@ test("loading an old doorway save repairs only the overlapping position", () => 
   }
   const valid = newSession(content, null, 42);
   assert.deepEqual(loadSession(saveSession(valid), content), valid);
+});
+
+test("new residents and doors have full collision clearance without changing the story cast", () => {
+  assert.equal(RESIDENTS.length, 12);
+  assert.equal(Object.keys(NEW_BUILDINGS).length, 16);
+  for (const p of [
+    ...Object.values(NEW_BUILDINGS).map(safePosition),
+    ...RESIDENTS.flatMap((r) => [r.home, r.work]),
+  ]) {
+    assert.ok(canStand(p), JSON.stringify(p));
+    assert.notDeepEqual(move(p, 0, 0.06), p, JSON.stringify(p));
+  }
+  for (const r of RESIDENTS) assert.equal(content.npcs[r.id], undefined);
+  // Crossing the previous border must be possible at real per-frame speed.
+  let east = { x: 46.5, y: 18.5 },
+    south = { x: 24.5, y: 34.5 };
+  for (let i = 0; i < 40; i++) {
+    east = move(east, 0.06, 0);
+    south = move(south, 0, 0.06);
+  }
+  assert.ok(east.x > 48);
+  assert.ok(south.y > 36);
 });

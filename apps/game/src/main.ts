@@ -1,3 +1,34 @@
+import bookScenes from "../../../assets/chronicle-scenes.json" with { type: "json" };
+import { processEventMemories } from "../../../packages/director/src/memory.ts";
+import { paintSprite } from "./map-art.ts";
+import { checkEnding } from "./journey.ts";
+import {
+  DILEMMA_TEMPLATES,
+  resolveDilemma,
+} from "../../../packages/director/src/dilemmas.ts";
+import { generateChronicle } from "../../../packages/director/src/chronicle.ts";
+import {
+  generateGhostLegend,
+  placeGhostMonuments,
+} from "../../../packages/director/src/legends.ts";
+import type { GhostLegend } from "../../../packages/director/src/legends.ts";
+import {
+  applyDailyModifier,
+  MODIFIER_LIBRARY,
+  fallbackDailyModifier,
+} from "../../../packages/director/src/daily.ts";
+import {
+  buildVars,
+  applyDialogue,
+  checkDialogue,
+} from "../../../packages/director/src/dialogue.ts";
+import type {
+  DialogueOutput,
+  DialogueContext,
+} from "../../../packages/director/src/dialogue.ts";
+import { P4_SCHEMA } from "../../../packages/director/src/schemas.ts";
+import { validate } from "../../../packages/director/src/schema.ts";
+import { nearbyResident } from "./expansion.ts";
 import Phaser from "phaser";
 import "./style.css";
 import { VillageScene } from "./scene.ts";
@@ -24,7 +55,13 @@ import {
   currentSeason,
 } from "../../../packages/engine/src/state.ts";
 import { startEncounter } from "../../../packages/engine/src/combat.ts";
-import { count } from "../../../packages/engine/src/inventory.ts";
+import { adjustTrust } from "../../../packages/engine/src/village.ts";
+import { recordArchetypeAction } from "../../../packages/director/src/dilemmas.ts";
+import {
+  count,
+  removeItem,
+  addItem,
+} from "../../../packages/engine/src/inventory.ts";
 import { NODES, distance, LOCATIONS } from "./world.ts";
 import {
   dialogueOptions,
@@ -271,6 +308,10 @@ function rules(next: () => void, back: () => void = title) {
     "Talk to villagers with Interact. What you can say depends on who they are, what they are doing, the hour and how much they trust you.",
     "Listen closely: not everyone says what they mean.",
   ]);
+  section("Your journey", [
+    "In a campfire story, keep yourself alive and the village together until the crisis clock runs out. Check the Journal for clues, rumors and relationships.",
+    "Helping, threatening, stealing, gifting and crafting influence the title you earn. Village dilemmas let you choose who gains and who pays.",
+  ]);
   section("Danger", [
     "At the forest edge a wolf may attack. In a fight, move with the keys, **Space** to strike and **Shift** to dodge. A weapon and warm clothes help.",
   ]);
@@ -410,8 +451,223 @@ async function beginStory(answers: Answers) {
     }
   }
 }
+const LEGENDS = "hollowmere.legends.v1";
+function previousLegends(): GhostLegend[] {
+  try {
+    const rows = JSON.parse(localStorage.getItem(LEGENDS) ?? "[]");
+    return Array.isArray(rows)
+      ? rows.filter(
+          (l) => typeof l?.legendText === "string" && typeof l?.id === "string",
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+async function showEnding(s: Session) {
+  const ending = s.journey.ending!,
+    el = panel(ending.titleReveal.title, "Journey ended");
+  paragraph(el, ending.narrativeHeadline);
+  paragraph(el, ending.titleReveal.epithet);
+  const runId = s.journey.runId,
+    archetype = ending.dominantArchetype,
+    endingFamily = ending.endingFamily;
+  if (!s.journey.book) {
+    const summary = {
+      runId,
+      archetype,
+      endingFamily,
+      deeds: s.state.eventLog.flatMap((e) => e.text).slice(-3),
+      daysSurvived: currentDay(s.state),
+      savedNpcIds: [],
+      abandonedNpcIds: [],
+    };
+    const { legend } = await generateGhostLegend(summary, null);
+    try {
+      localStorage.setItem(
+        LEGENDS,
+        JSON.stringify(
+          [...previousLegends().filter((l) => l.runId !== runId), legend].slice(
+            -20,
+          ),
+        ),
+      );
+    } catch {}
+    s.journey.book = (
+      await generateChronicle(
+        {
+          ...summary,
+          playerTitle: ending.titleReveal.title,
+          finalVillageState: s.state.village,
+          villagerQuotes: s.journey.quotes,
+          keyBeats: s.state.eventLog.map((e) => ({
+            day: e.day,
+            eventId: e.eventId,
+            npcs: Object.values(e.assignment),
+            location: "village",
+            summary: e.text.join(" "),
+          })),
+        },
+        null,
+      )
+    ).chronicle;
+    persist();
+  }
+  const transport = window.hollowmereStoryTransport;
+  if (
+    !s.journey.sharedLegend &&
+    transport?.finishLegend &&
+    transport.runId === runId
+  ) {
+    const legend = previousLegends().find((entry) => entry.runId === runId);
+    if (legend)
+      void transport
+        .finishLegend(legend)
+        .then(() => {
+          s.journey.sharedLegend = true;
+          if (host.session === s) persist();
+        })
+        .catch(() => {});
+  }
+  const book = s.journey.book;
+  const show = (index: number) => {
+    const page = book.pages[index]!,
+      view = panel(page.heading, book.title);
+    const canvas = document.createElement("canvas");
+    canvas.width = 480;
+    canvas.height = 220;
+    canvas.style.width = "100%";
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#142d32";
+    ctx.fillRect(0, 0, 480, 220);
+    ctx.fillStyle = "#f5d88b";
+    ctx.font = "20px Georgia";
+    ctx.fillText(book.title, 16, 32);
+    ctx.font = "14px monospace";
+    ctx.fillText(page.heading, 16, 60);
+    ctx.fillStyle = "#466144";
+    ctx.fillRect(0, 144, 480, 76);
+    const props =
+      bookScenes[page.scene_id as keyof typeof bookScenes] ??
+      bookScenes.village_square;
+    for (const prop of props) {
+      paintSprite(
+        (x, y, w, h, color) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(x * 4, y * 4, w * 4, h * 4);
+        },
+        prop.sprite,
+        prop.x,
+        prop.y,
+      );
+    }
+    view.append(canvas);
+    paragraph(view, page.text);
+    if (index > 0) view.append(button("Previous page", () => show(index - 1)));
+    if (index + 1 < book.pages.length)
+      view.append(button("Next page", () => show(index + 1)));
+    view.append(
+      button("Download PNG", () => {
+        const link = document.createElement("a");
+        link.download = "hollowmere-chronicle.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }),
+      button("Return to title", title),
+    );
+  };
+  if (el.isConnected)
+    el.append(
+      button("Read Chronicle", () => show(0)),
+      button("Return to title", title),
+    );
+}
+$("journal").onclick = () => {
+  const s = host.session;
+  if (!s) return;
+  const el = panel("Journal", "Village record");
+  const j = s.journey.memory.journal;
+  for (const [label, rows] of [
+    [
+      "Clues",
+      j.discoveredClues.map((key) => makeLore().clues[key]?.text ?? key),
+    ],
+    ["Rumors", j.rumorsHeard],
+    [
+      "Relationships",
+      Object.entries(s.state.npcs).map(
+        ([id, n]) => content.npcs[id]!.name + " · trust " + n.trust,
+      ),
+    ],
+  ] as const) {
+    const h = document.createElement("h3");
+    h.textContent = label;
+    el.append(h);
+    paragraph(el, rows.join(" • ") || "Nothing recorded yet.");
+  }
+  if (s.setup)
+    paragraph(
+      el,
+      `Crisis: ${makeLore().crises[s.setup.bible.crisis.crisis_id]?.name ?? s.setup.bible.crisis.crisis_id} · Day ${currentDay(s.state)} of ${s.setup.bible.crisis.clock_days}`,
+    );
+  paragraph(el, s.journey.crier);
+  el.append(button("Back to village", close));
+};
+function updateDaily(s: Session) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (s.journey.weatherDate === today) return;
+  const mod = fallbackDailyModifier(today, []);
+  applyDailyModifier(s.state, mod);
+  s.journey.weatherDate = today;
+  s.journey.crier = mod.town_crier_line;
+  setNotice(s.journey.crier);
+  const endpoint = (import.meta as ImportMeta & { env: Record<string, string> })
+    .env.VITE_DAILY_MODIFIER_URL;
+  const shared = window.hollowmereStoryTransport?.readDaily;
+  const request = shared
+    ? shared()
+    : endpoint
+      ? fetch(endpoint).then((r) => r.json())
+      : null;
+  if (request)
+    void request
+      .then(({ day, modifier }) => {
+        if (
+          host.session === s &&
+          day === today &&
+          MODIFIER_LIBRARY[modifier?.modifier_id] &&
+          typeof modifier.town_crier_line === "string"
+        ) {
+          applyDailyModifier(s.state, modifier);
+          s.journey.crier = modifier.town_crier_line;
+          setNotice(s.journey.crier);
+        }
+      })
+      .catch(() => {});
+}
 function launch(s: Session) {
   host.session = s;
+  const transport = window.hollowmereStoryTransport;
+  s.journey.runId ||= (s.setup && transport?.runId) || crypto.randomUUID();
+  if (!s.journey.initialized) {
+    s.journey.monuments = placeGhostMonuments(s.state, previousLegends());
+    s.journey.initialized = true;
+    if (transport?.readLegends)
+      void transport
+        .readLegends()
+        .then((rows) => {
+          if (host.session !== s || s.journey.ending || !rows.length) return;
+          const pool = new Map(
+            [...previousLegends(), ...rows]
+              .filter((l) => l.runId !== s.journey.runId)
+              .map((l) => [l.runId, l]),
+          );
+          s.journey.monuments = placeGhostMonuments(s.state, [
+            ...pool.values(),
+          ]);
+        })
+        .catch(() => {});
+  }
   host.combat = null;
   pausedByUser = false;
   $("toolbar").hidden = false;
@@ -421,6 +677,7 @@ function launch(s: Session) {
 function refresh() {
   const s = host.session;
   if (!s) return;
+  updateDaily(s);
   $("day").textContent =
     `Day ${currentDay(s.state)} · ${currentPhase(s.state)} · ${currentSeason(s.state)} · ${s.state.weather}`;
   const hud = $("hud");
@@ -440,13 +697,27 @@ function refresh() {
     hud.append(box);
   }
   $("pause").textContent = pausedByUser ? "Resume" : "Pause";
-  if (!s.state.player.alive && !modal) {
-    const el = panel("The cold road claims you.", "Journey ended");
-    paragraph(
-      el,
-      `You survived until day ${currentDay(s.state)}. Cause: ${(s.state.player.deathCause ?? "the wilderness").replaceAll("_", " ")}.`,
-    );
-    el.append(button("Return to title", title));
+  if (!modal && checkEnding(s)) {
+    void showEnding(s);
+    return;
+  }
+  if (!modal && s.journey.notice) {
+    setNotice(s.journey.notice);
+    s.journey.notice = "";
+  }
+  const pending = s.state.pendingDilemmas.find((id) => DILEMMA_TEMPLATES[id]);
+  if (!modal && pending) {
+    const d = DILEMMA_TEMPLATES[pending]!,
+      el = panel(d.title, "Village dilemma");
+    paragraph(el, d.prompt);
+    for (const opt of d.choices)
+      el.append(
+        button(opt.label, () => {
+          resolveDilemma(s.state, pending, opt.id, s.journey.tracker);
+          close();
+          persist();
+        }),
+      );
   }
 }
 function togglePause() {
@@ -466,6 +737,17 @@ function togglePause() {
 function interact() {
   const s = host.session;
   if (!s || modal || host.combat) return;
+  const monument = s.journey.monuments.find(
+    (m) =>
+      LOCATIONS[m.location] &&
+      distance(s.position, LOCATIONS[m.location]!) < 1.2,
+  );
+  if (monument) {
+    const el = panel("A traveller remembered", monument.monumentType);
+    paragraph(el, monument.legendText);
+    el.append(button("Back to village", close));
+    return;
+  }
   const node = [...NODES]
     .sort((a, b) => distance(s.position, a) - distance(s.position, b))
     .find((n) => distance(s.position, n) < 1.8);
@@ -484,6 +766,19 @@ function interact() {
   const npc = nearbyNpcs(s, content)[0];
   if (npc) {
     dialogue(npc);
+    return;
+  }
+  const resident = nearbyResident(s);
+  if (resident) {
+    const el = panel(resident.name, resident.job);
+    host.talkingTo = resident.id;
+    paragraph(el, resident.line);
+    paragraph(
+      el,
+      "East: market and gardens. South: cottages and orchards. West: the old village.",
+      "quiet",
+    );
+    el.append(button("Back to village", close));
     return;
   }
   if (distance(s.position, LOCATIONS.forest_edge!) < 3) {
@@ -517,6 +812,61 @@ function dialogue(id: string) {
   const beat = stageDirection(s, content, id);
   if (beat) paragraph(el, beat, "beat");
   const line = paragraph(el, speak(s, content, id));
+  function recordQuote() {
+    s.journey.quotes = [
+      ...s.journey.quotes.filter((q) => q.npcId !== id),
+      { npcId: id, quote: line.textContent ?? "" },
+    ];
+  }
+  recordQuote();
+  function requestReply(angle: DialogueContext["angle"]) {
+    const transport = window.hollowmereStoryTransport;
+    if (s.setup && transport) {
+      const ctx: DialogueContext = {
+        state: s.state,
+        content,
+        bible: s.setup.bible,
+        npcId: id,
+        angle,
+        intent: "greet",
+        seed: s.state.seed,
+        clueGateOpen:
+          currentDay(s.state) >= Math.ceil(s.setup.bible.crisis.clock_days / 2),
+      };
+      const turn = String(Number(line.dataset.turn ?? 0) + 1);
+      line.dataset.turn = turn;
+      void transport
+        .complete("P4", {
+          ...buildVars(ctx, ""),
+          memory_facts: s.journey.memory.memories[id]?.map((m) => m.fact) ?? [],
+          rumors_known: s.journey.memory.activeRumors
+            .filter((r) => r.originNpcId === id || r.spreadsTo.includes(id))
+            .map((r) => r.text),
+        })
+        .then((raw) => {
+          if (
+            !line.isConnected ||
+            line.dataset.turn !== turn ||
+            validate(P4_SCHEMA, raw).length
+          )
+            return;
+          const out = raw as DialogueOutput;
+          if (checkDialogue(out, ctx).length) return;
+          applyDialogue(ctx, out);
+          line.textContent = out.lines.join(" ");
+          recordQuote();
+          if (
+            out.reveals_clue_id &&
+            !s.journey.memory.journal.discoveredClues.includes(
+              out.reveals_clue_id,
+            )
+          )
+            s.journey.memory.journal.discoveredClues.push(out.reveals_clue_id);
+        })
+        .catch(() => {});
+    }
+  }
+  requestReply("ask");
   // what you can say depends on who this is, what they are doing, the hour and their trust
   const choices = document.createElement("div");
   choices.className = "choices";
@@ -524,8 +874,90 @@ function dialogue(id: string) {
     choices.append(
       button(option.label, () => {
         line.textContent = speak(s, content, id, option.angle);
+        recordQuote();
+        const journal = s.journey.memory.journal;
+        if (
+          s.setup &&
+          (option.angle === "ask" || option.angle === "confess") &&
+          currentDay(s.state) >= Math.ceil(s.setup.bible.crisis.clock_days / 2)
+        ) {
+          const clue = s.setup.bible.secrets
+            .filter((secret) => secret.holder_npc_id === id)
+            .flatMap((secret) => secret.clue_ids)
+            .find(
+              (key) =>
+                s.state.plantedClues.includes(key) &&
+                !journal.discoveredClues.includes(key),
+            );
+          if (clue) {
+            journal.discoveredClues.push(clue);
+            paragraph(el, makeLore().clues[clue]!.text, "quiet");
+          }
+        }
+        requestReply(option.angle);
       }),
     );
+  for (const verb of [
+    "Help",
+    "Gift bread",
+    "Threaten",
+    "Steal food",
+  ] as const) {
+    choices.append(
+      button(verb, () => {
+        line.dataset.turn = String(Number(line.dataset.turn ?? 0) + 1);
+        if (
+          verb === "Gift bread" &&
+          !removeItem(s.state.player.inventory, "bread", 1)
+        ) {
+          line.textContent = "You have no bread to give.";
+          return;
+        }
+        if (verb === "Steal food") {
+          if (
+            s.state.flags["stole_" + id] ||
+            !addItem(s.state.player.inventory, content.items.bread!, 1)
+          ) {
+            line.textContent = "There is no bread you can take.";
+            return;
+          }
+          s.state.flags["stole_" + id] = true;
+        }
+        const friendly = verb === "Help" || verb === "Gift bread";
+        adjustTrust(s.state, id, friendly ? 1 : -1);
+        recordArchetypeAction(
+          s.journey.tracker,
+          verb === "Help"
+            ? "shepherd"
+            : verb === "Gift bread"
+              ? "peacemaker"
+              : verb === "Threaten"
+                ? "tyrant"
+                : "trickster",
+        );
+        act(s, content, { type: "wait", ticks: verb === "Help" ? 4 : 1 });
+        line.textContent =
+          verb === "Help"
+            ? "You spend a little time helping with the work."
+            : verb === "Gift bread"
+              ? "Your bread is gratefully accepted."
+              : verb === "Threaten"
+                ? "They take a step back."
+                : "You slip a loaf into your satchel.";
+        void processEventMemories(
+          line.textContent,
+          [id],
+          s.state,
+          content,
+          s.journey.memory,
+          currentDay(s.state),
+          s.state.tick,
+          s.state.seed,
+          null,
+        );
+      }),
+    );
+  }
   el.append(choices, button("Leave conversation", close));
 }
 function inventory() {
@@ -692,7 +1124,7 @@ const observer = new ResizeObserver(() => {
     h = box.clientHeight;
   if (!w || !h) return;
   // Integer pixels, with both camera dimensions sized to cover the viewport.
-  const scale = Math.max(1, Math.ceil(Math.max(w / 768, h / 576)));
+  const scale = Math.max(1, Math.max(3, Math.ceil(Math.max(w / 480, h / 320))));
   const width = Math.ceil(w / scale),
     height = Math.ceil(h / scale);
   game.scale.resize(width, height);

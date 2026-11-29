@@ -448,5 +448,215 @@
       "village.hope -1",
       "flag.set exodus_begun"
     ]
+  },
+  "ration_queue": {
+    "id": "ration_queue",
+    "tags": [
+      "kindness",
+      "setup"
+    ],
+    "slots": {},
+    "beats": [
+      "The last ration cart reaches the square."
+    ],
+    "effects": [
+      "start dilemma ration_queue"
+    ],
+    "cooldownDays": 2
+  },
+  "broken_pump": {
+    "id": "broken_pump",
+    "tags": [
+      "mystery",
+      "escalation"
+    ],
+    "slots": {},
+    "beats": [
+      "The pump handle snaps before dawn."
+    ],
+    "effects": [
+      "start dilemma broken_pump"
+    ],
+    "cooldownDays": 2
+  },
+  "missing_lamb": {
+    "id": "missing_lamb",
+    "tags": [
+      "crime",
+      "confrontation"
+    ],
+    "slots": {},
+    "beats": [
+      "A lamb wanders beyond the gate."
+    ],
+    "effects": [
+      "start dilemma missing_lamb"
+    ],
+    "cooldownDays": 2
+  },
+  "wet_grain": {
+    "id": "wet_grain",
+    "tags": [
+      "kindness",
+      "setup"
+    ],
+    "slots": {},
+    "beats": [
+      "Rain leaks onto the seed grain."
+    ],
+    "effects": [
+      "start dilemma wet_grain"
+    ],
+    "cooldownDays": 2
+  },
+  "late_patrol": {
+    "id": "late_patrol",
+    "tags": [
+      "mystery",
+      "escalation"
+    ],
+    "slots": {},
+    "beats": [
+      "Two guards miss the evening bell."
+    ],
+    "effects": [
+      "start dilemma late_patrol"
+    ],
+    "cooldownDays": 2
+  },
+  "cold_hearth": {
+    "id": "cold_hearth",
+    "tags": [
+      "crime",
+      "confrontation"
+    ],
+    "slots": {},
+    "beats": [
+      "The common hearth has gone cold."
+    ],
+    "effects": [
+      "start dilemma cold_hearth"
+    ],
+    "cooldownDays": 2
+  },
+  "market_dispute": {
+    "id": "market_dispute",
+    "tags": [
+      "kindness",
+      "setup"
+    ],
+    "slots": {},
+    "beats": [
+      "Two families claim one stall."
+    ],
+    "effects": [
+      "start dilemma market_dispute"
+    ],
+    "cooldownDays": 2
+  },
+  "sick_messenger": {
+    "id": "sick_messenger",
+    "tags": [
+      "mystery",
+      "escalation"
+    ],
+    "slots": {},
+    "beats": [
+      "A messenger collapses beside the mill."
+    ],
+    "effects": [
+      "start dilemma sick_messenger"
+    ],
+    "cooldownDays": 2
+  },
+  "cracked_beam": {
+    "id": "cracked_beam",
+    "tags": [
+      "crime",
+      "confrontation"
+    ],
+    "slots": {},
+    "beats": [
+      "The hall roof sags under snow."
+    ],
+    "effects": [
+      "start dilemma cracked_beam"
+    ],
+    "cooldownDays": 2
+  },
+  "last_wagon": {
+    "id": "last_wagon",
+    "tags": [
+      "kindness",
+      "setup"
+    ],
+    "slots": {},
+    "beats": [
+      "One wagon can leave before the pass closes."
+    ],
+    "effects": [
+      "start dilemma last_wagon"
+    ],
+    "cooldownDays": 2
+  },
+  "bell_repaired": {
+    "id": "bell_repaired",
+    "tags": [
+      "mystery",
+      "escalation"
+    ],
+    "slots": {},
+    "beats": [
+      "Bell repaired at the village square."
+    ],
+    "effects": [
+      "village.hope +1"
+    ],
+    "cooldownDays": 2
+  },
+  "road_cleared": {
+    "id": "road_cleared",
+    "tags": [
+      "crime",
+      "confrontation"
+    ],
+    "slots": {},
+    "beats": [
+      "Road cleared at the village square."
+    ],
+    "effects": [
+      "village.hope +1"
+    ],
+    "cooldownDays": 2
+  },
+  "bread_shared": {
+    "id": "bread_shared",
+    "tags": [
+      "kindness",
+      "setup"
+    ],
+    "slots": {},
+    "beats": [
+      "Bread shared at the village square."
+    ],
+    "effects": [
+      "village.hope +1"
+    ],
+    "cooldownDays": 2
+  },
+  "water_carried": {
+    "id": "water_carried",
+    "tags": [
+      "mystery",
+      "escalation"
+    ],
+    "slots": {},
+    "beats": [
+      "Water carried at the village square."
+    ],
+    "effects": [
+      "village.hope +1"
+    ],
+    "cooldownDays": 2
   }
 }

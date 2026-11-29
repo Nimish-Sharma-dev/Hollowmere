@@ -19,7 +19,10 @@ test('the starter data files load and lint with zero errors', () => {
 test('data files stay in sync with the engine test fixtures (NPC flavour fields excepted)', () => {
   const data = loadContent(DATA);
   const fx = JSON.parse(JSON.stringify(makeContent()));
-  assert.deepEqual({ ...data, npcs: null }, { ...fx, npcs: null });
+  for (const key of ['events','items','recipes'] as const) {
+    for (const id of Object.keys(fx[key])) assert.deepEqual(data[key][id], fx[key][id], id);
+  }
+  assert.deepEqual({ ...data, events:null, items:null, recipes:null, npcs:null }, { ...fx, events:null, items:null, recipes:null, npcs:null });
   for (const [id, card] of Object.entries(fx.npcs) as [string, Record<string, unknown>][]) {
     const d = data.npcs[id] as unknown as Record<string, unknown>;
     for (const k of ['id', 'name', 'allowedRoles', 'home', 'work', 'gather']) assert.deepEqual(d[k], card[k], `${id}.${k}`);

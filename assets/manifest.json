@@ -23,7 +23,14 @@
       "kind": "character_looks",
       "width": 16,
       "height": 24,
-      "source": "Original code-authored Hollowmere character looks; rendered by apps/game/src/characters.ts",
+      "source": "Original code-authored Hollowmere character looks including twelve local residents; rendered by apps/game/src/characters.ts",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "chronicle_scenes",
+      "file": "chronicle-scenes.json",
+      "kind": "scene_layouts",
+      "source": "Original Hollowmere six-page Chronicle compositions",
       "license": "CC0-1.0"
     }
   ]

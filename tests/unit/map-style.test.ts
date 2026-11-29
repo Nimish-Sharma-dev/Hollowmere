@@ -10,8 +10,8 @@ test("restyling does not invalidate a previously walkable saved position", () =>
       "utf8",
     ),
   ) as { width: number; height: number; tiles: number[][] };
-  assert.equal(MAP.width, before.width);
-  assert.equal(MAP.height, before.height);
+  assert.ok(MAP.width >= before.width);
+  assert.ok(MAP.height >= before.height);
   for (let y = 0; y < before.height; y++)
     for (let x = 0; x < before.width; x++) {
       if (before.tiles[y]![x] === 0 || before.tiles[y]![x] === 1)

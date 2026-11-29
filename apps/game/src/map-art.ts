@@ -248,6 +248,46 @@ export function paintVillage(rect: PixelRect) {
   field(rect, 3 * 16, 26 * 16, 10 * 16, 6 * 16, true);
   field(rect, 37 * 16, 23 * 16, 4 * 16, 8 * 16, false);
   field(rect, 37 * 16, 14 * 16, 4 * 16, 4 * 16, true);
+  // Eastern kitchen gardens and southern orchard retain wide, walkable lanes.
+  field(rect, 54 * 16, 37 * 16, 14 * 16, 7 * 16, true);
+  field(rect, 52 * 16, 49 * 16, 19 * 16, 6 * 16, false);
+  for (let y = 38; y <= 54; y += 8)
+    for (let x = 6; x <= 10; x += 4) tree(rect, x * 16, y * 16, x + y);
+  for (let x = 55; x <= 68; x += 6) {
+    const xx = x * 16,
+      yy = 23 * 16;
+    rect(xx - 12, yy - 10, 24, 4, COLORS.roof);
+    rect(xx - 12, yy - 6, 2, 14, COLORS.wood);
+    rect(xx + 10, yy - 6, 2, 14, COLORS.wood);
+    rect(xx - 12, yy + 4, 24, 5, COLORS.wood);
+    for (let i = 0; i < 5; i++)
+      disk(rect, xx - 8 + i * 4, yy + 2, 2, COLORS.gold);
+  }
+  // Small greens, fences and lamps give the new streets landmarks.
+  for (const [x, y] of [
+    [51, 6],
+    [58, 6],
+    [66, 6],
+    [74, 9],
+    [75, 23],
+    [75, 38],
+    [44, 40],
+    [44, 54],
+    [19, 49],
+    [29, 49],
+    [60, 57],
+  ])
+    tree(rect, x! * 16, y! * 16, x! * 59 + y!);
+  for (const [x, y] of [
+    [48, 19],
+    [48, 35],
+    [24, 36],
+    [24, 47],
+    [72, 20],
+  ]) {
+    rect(x! * 16, y! * 16 - 15, 2, 15, COLORS.wood);
+    rect(x! * 16 - 2, y! * 16 - 18, 6, 5, COLORS.gold);
+  }
   for (const [id, point] of BUILDINGS)
     building(rect, id, point.x * 16, point.y * 16);
   const well = LOCATIONS.well!;

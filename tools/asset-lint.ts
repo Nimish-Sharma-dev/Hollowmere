@@ -48,6 +48,25 @@ for (const asset of manifest.assets) {
           !(look[key] as string[]).every((c) => hex.test(c))
         )
           throw new Error(`Bad colour in ${id}.${key}`);
+  } else if (asset.kind === "scene_layouts") {
+    const atlas = JSON.parse(
+      readFileSync(resolve(root, "sprites.json"), "utf8"),
+    );
+    for (const scene of Object.values(data) as {
+      sprite: string;
+      x: number;
+      y: number;
+    }[][])
+      if (
+        !scene.length ||
+        scene.some(
+          (prop) =>
+            !atlas.sprites[prop.sprite] ||
+            !Number.isInteger(prop.x) ||
+            !Number.isInteger(prop.y),
+        )
+      )
+        throw new Error("Invalid Chronicle scene");
   } else
     for (const notes of Object.values(data) as number[][])
       if (

@@ -1,3 +1,4 @@
+import { RESIDENTS, residentPosition } from "./expansion.ts";
 import Phaser from "phaser";
 import { paintVillage } from "./map-art.ts";
 import atlas from "../../../assets/sprites.json";
@@ -51,6 +52,7 @@ export class VillageScene extends Phaser.Scene {
   private swingUntil = 0;
   private swingTool: PlayerTool = "axe";
   private npcs = new Map<string, Actor>();
+  private residents = new Map<string, Actor>();
   private nodes = new Map<string, Phaser.GameObjects.Image>();
   private icons = new Map<string, Phaser.GameObjects.Image>();
   private fx!: Phaser.GameObjects.Graphics;
@@ -132,6 +134,17 @@ export class VillageScene extends Phaser.Scene {
         ),
       );
     }
+    for (const r of RESIDENTS)
+      this.residents.set(
+        r.id,
+        new Actor(
+          this,
+          `char_${r.id}`,
+          LOOKS[r.id]!,
+          this.shadows,
+          this.actors,
+        ),
+      );
     this.player = new Actor(
       this,
       playerSheet("axe"),
@@ -286,7 +299,7 @@ export class VillageScene extends Phaser.Scene {
     if (!t) return void this.marker.setVisible(false);
     let x = 0,
       y = 0;
-    if (t.kind === "npc") {
+    if (t.kind === "npc" || t.kind === "resident") {
       const p = points.get(t.id);
       if (!p) return void this.marker.setVisible(false);
       x = p.x;
@@ -353,10 +366,19 @@ export class VillageScene extends Phaser.Scene {
       this.lastSession = s;
       this.structuresKey = "";
     }
-    const structuresKey = JSON.stringify(s.builtAt);
+    const structuresKey = JSON.stringify([s.builtAt, s.journey.monuments]);
     if (structuresKey !== this.structuresKey) {
       this.structuresKey = structuresKey;
       this.structuresLayer.removeAll(true);
+      for (const m of s.journey.monuments) {
+        const p = LOCATIONS[m.location];
+        if (p)
+          this.structuresLayer.add(
+            this.add
+              .image(p.x * 16 + 5, p.y * 16 + 5, "stone_outcrop")
+              .setTint(0xc5aa79),
+          );
+      }
       for (const building of s.state.structures) {
         const p = s.builtAt[building.id];
         if (!p) continue;
@@ -476,6 +498,20 @@ export class VillageScene extends Phaser.Scene {
         talking,
         phase: phaseSeed,
         working: !near && hasTool && npcActivity(s, content, id) === "working",
+      });
+    }
+    for (const r of RESIDENTS) {
+      const actor = this.residents.get(r.id)!;
+      const p = residentPosition(r, s);
+      const x = p.x * 16,
+        y = p.y * 16;
+      points.set(r.id, { x, y });
+      actor.setPosition(x, y);
+      actor.sprite.setDepth(y);
+      actor.update(time, {
+        dir: feetX < x ? "left" : "right",
+        talking: h.talkingTo === r.id,
+        phase: r.home.x * 73,
       });
     }
     this.actors.sort("depth");

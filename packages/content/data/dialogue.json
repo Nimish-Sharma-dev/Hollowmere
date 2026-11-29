@@ -1,0 +1,530 @@
+{
+  "maren": {
+    "ask": [
+      "Have you seen the forge hammer today?",
+      "What brought you past my forge hammer?",
+      "Can you hear that sound beyond the forge hammer?",
+      "Who sent you to look at the forge hammer?",
+      "Would you mend a broken forge hammer?",
+      "Does the forge hammer remind you of home?"
+    ],
+    "deflect": [
+      "The forge hammer needs tending. Ask another day.",
+      "I know my forge hammer. Other things, less so.",
+      "Leave that question beside the forge hammer.",
+      "Nothing stays simple near this forge hammer.",
+      "I have work. The forge hammer will not wait.",
+      "Someone else knows. I only mind the forge hammer."
+    ],
+    "confess": [
+      "I checked the forge hammer twice. I could not sleep.",
+      "I miss the old sound of the forge hammer.",
+      "I kept the forge hammer when I should have sold it.",
+      "The forge hammer is all I brought back.",
+      "I said the forge hammer was sound. It was not.",
+      "I would trade the forge hammer for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my forge hammer.",
+      "Even the forge hammer has better manners.",
+      "Careful. The forge hammer bites strangers.",
+      "The forge hammer gets more visitors than I do.",
+      "I could teach the forge hammer to bargain faster.",
+      "Try smiling. It has worked on the forge hammer."
+    ],
+    "warn": [
+      "Keep clear of the forge hammer after dark.",
+      "If the forge hammer goes quiet, come find me.",
+      "The cold has cracked the forge hammer.",
+      "Someone moved the forge hammer last night.",
+      "Do not lean on the forge hammer. Not yet.",
+      "Watch the road, not just the forge hammer."
+    ],
+    "bargain": [
+      "Mend the forge hammer, and we can talk.",
+      "A warm meal is worth more than the forge hammer.",
+      "I need wood before I need another forge hammer.",
+      "Bring honest work. Leave the forge hammer alone.",
+      "I would lend the forge hammer to someone I knew.",
+      "The forge hammer cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the forge hammer.",
+      "They say the forge hammer sounds different at night.",
+      "Yesterday a child hid behind the forge hammer.",
+      "There was frost on the forge hammer before dawn.",
+      "A stranger asked the price of the forge hammer.",
+      "Nobody admits to cleaning the forge hammer."
+    ],
+    "test": [
+      "Would you share your last log beside the forge hammer?",
+      "If I left the forge hammer here, would it stay?",
+      "Tell me what the forge hammer is worth to you.",
+      "Would you wait with me beside the forge hammer?",
+      "Can you keep watch while I fix the forge hammer?",
+      "What would you carry instead of the forge hammer?"
+    ]
+  },
+  "tobin": {
+    "ask": [
+      "Have you seen the mill wheel today?",
+      "What brought you past my mill wheel?",
+      "Can you hear that sound beyond the mill wheel?",
+      "Who sent you to look at the mill wheel?",
+      "Would you mend a broken mill wheel?",
+      "Does the mill wheel remind you of home?"
+    ],
+    "deflect": [
+      "The mill wheel needs tending. Ask another day.",
+      "I know my mill wheel. Other things, less so.",
+      "Leave that question beside the mill wheel.",
+      "Nothing stays simple near this mill wheel.",
+      "I have work. The mill wheel will not wait.",
+      "Someone else knows. I only mind the mill wheel."
+    ],
+    "confess": [
+      "I checked the mill wheel twice. I could not sleep.",
+      "I miss the old sound of the mill wheel.",
+      "I kept the mill wheel when I should have sold it.",
+      "The mill wheel is all I brought back.",
+      "I said the mill wheel was sound. It was not.",
+      "I would trade the mill wheel for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my mill wheel.",
+      "Even the mill wheel has better manners.",
+      "Careful. The mill wheel bites strangers.",
+      "The mill wheel gets more visitors than I do.",
+      "I could teach the mill wheel to bargain faster.",
+      "Try smiling. It has worked on the mill wheel."
+    ],
+    "warn": [
+      "Keep clear of the mill wheel after dark.",
+      "If the mill wheel goes quiet, come find me.",
+      "The cold has cracked the mill wheel.",
+      "Someone moved the mill wheel last night.",
+      "Do not lean on the mill wheel. Not yet.",
+      "Watch the road, not just the mill wheel."
+    ],
+    "bargain": [
+      "Mend the mill wheel, and we can talk.",
+      "A warm meal is worth more than the mill wheel.",
+      "I need wood before I need another mill wheel.",
+      "Bring honest work. Leave the mill wheel alone.",
+      "I would lend the mill wheel to someone I knew.",
+      "The mill wheel cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the mill wheel.",
+      "They say the mill wheel sounds different at night.",
+      "Yesterday a child hid behind the mill wheel.",
+      "There was frost on the mill wheel before dawn.",
+      "A stranger asked the price of the mill wheel.",
+      "Nobody admits to cleaning the mill wheel."
+    ],
+    "test": [
+      "Would you share your last log beside the mill wheel?",
+      "If I left the mill wheel here, would it stay?",
+      "Tell me what the mill wheel is worth to you.",
+      "Would you wait with me beside the mill wheel?",
+      "Can you keep watch while I fix the mill wheel?",
+      "What would you carry instead of the mill wheel?"
+    ]
+  },
+  "edda": {
+    "ask": [
+      "Have you seen the chapel candle today?",
+      "What brought you past my chapel candle?",
+      "Can you hear that sound beyond the chapel candle?",
+      "Who sent you to look at the chapel candle?",
+      "Would you mend a broken chapel candle?",
+      "Does the chapel candle remind you of home?"
+    ],
+    "deflect": [
+      "The chapel candle needs tending. Ask another day.",
+      "I know my chapel candle. Other things, less so.",
+      "Leave that question beside the chapel candle.",
+      "Nothing stays simple near this chapel candle.",
+      "I have work. The chapel candle will not wait.",
+      "Someone else knows. I only mind the chapel candle."
+    ],
+    "confess": [
+      "I checked the chapel candle twice. I could not sleep.",
+      "I miss the old sound of the chapel candle.",
+      "I kept the chapel candle when I should have sold it.",
+      "The chapel candle is all I brought back.",
+      "I said the chapel candle was sound. It was not.",
+      "I would trade the chapel candle for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my chapel candle.",
+      "Even the chapel candle has better manners.",
+      "Careful. The chapel candle bites strangers.",
+      "The chapel candle gets more visitors than I do.",
+      "I could teach the chapel candle to bargain faster.",
+      "Try smiling. It has worked on the chapel candle."
+    ],
+    "warn": [
+      "Keep clear of the chapel candle after dark.",
+      "If the chapel candle goes quiet, come find me.",
+      "The cold has cracked the chapel candle.",
+      "Someone moved the chapel candle last night.",
+      "Do not lean on the chapel candle. Not yet.",
+      "Watch the road, not just the chapel candle."
+    ],
+    "bargain": [
+      "Mend the chapel candle, and we can talk.",
+      "A warm meal is worth more than the chapel candle.",
+      "I need wood before I need another chapel candle.",
+      "Bring honest work. Leave the chapel candle alone.",
+      "I would lend the chapel candle to someone I knew.",
+      "The chapel candle cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the chapel candle.",
+      "They say the chapel candle sounds different at night.",
+      "Yesterday a child hid behind the chapel candle.",
+      "There was frost on the chapel candle before dawn.",
+      "A stranger asked the price of the chapel candle.",
+      "Nobody admits to cleaning the chapel candle."
+    ],
+    "test": [
+      "Would you share your last log beside the chapel candle?",
+      "If I left the chapel candle here, would it stay?",
+      "Tell me what the chapel candle is worth to you.",
+      "Would you wait with me beside the chapel candle?",
+      "Can you keep watch while I fix the chapel candle?",
+      "What would you carry instead of the chapel candle?"
+    ]
+  },
+  "voss": {
+    "ask": [
+      "Have you seen the gate latch today?",
+      "What brought you past my gate latch?",
+      "Can you hear that sound beyond the gate latch?",
+      "Who sent you to look at the gate latch?",
+      "Would you mend a broken gate latch?",
+      "Does the gate latch remind you of home?"
+    ],
+    "deflect": [
+      "The gate latch needs tending. Ask another day.",
+      "I know my gate latch. Other things, less so.",
+      "Leave that question beside the gate latch.",
+      "Nothing stays simple near this gate latch.",
+      "I have work. The gate latch will not wait.",
+      "Someone else knows. I only mind the gate latch."
+    ],
+    "confess": [
+      "I checked the gate latch twice. I could not sleep.",
+      "I miss the old sound of the gate latch.",
+      "I kept the gate latch when I should have sold it.",
+      "The gate latch is all I brought back.",
+      "I said the gate latch was sound. It was not.",
+      "I would trade the gate latch for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my gate latch.",
+      "Even the gate latch has better manners.",
+      "Careful. The gate latch bites strangers.",
+      "The gate latch gets more visitors than I do.",
+      "I could teach the gate latch to bargain faster.",
+      "Try smiling. It has worked on the gate latch."
+    ],
+    "warn": [
+      "Keep clear of the gate latch after dark.",
+      "If the gate latch goes quiet, come find me.",
+      "The cold has cracked the gate latch.",
+      "Someone moved the gate latch last night.",
+      "Do not lean on the gate latch. Not yet.",
+      "Watch the road, not just the gate latch."
+    ],
+    "bargain": [
+      "Mend the gate latch, and we can talk.",
+      "A warm meal is worth more than the gate latch.",
+      "I need wood before I need another gate latch.",
+      "Bring honest work. Leave the gate latch alone.",
+      "I would lend the gate latch to someone I knew.",
+      "The gate latch cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the gate latch.",
+      "They say the gate latch sounds different at night.",
+      "Yesterday a child hid behind the gate latch.",
+      "There was frost on the gate latch before dawn.",
+      "A stranger asked the price of the gate latch.",
+      "Nobody admits to cleaning the gate latch."
+    ],
+    "test": [
+      "Would you share your last log beside the gate latch?",
+      "If I left the gate latch here, would it stay?",
+      "Tell me what the gate latch is worth to you.",
+      "Would you wait with me beside the gate latch?",
+      "Can you keep watch while I fix the gate latch?",
+      "What would you carry instead of the gate latch?"
+    ]
+  },
+  "pip": {
+    "ask": [
+      "Have you seen the loose roof tile today?",
+      "What brought you past my loose roof tile?",
+      "Can you hear that sound beyond the loose roof tile?",
+      "Who sent you to look at the loose roof tile?",
+      "Would you mend a broken loose roof tile?",
+      "Does the loose roof tile remind you of home?"
+    ],
+    "deflect": [
+      "The loose roof tile needs tending. Ask another day.",
+      "I know my loose roof tile. Other things, less so.",
+      "Leave that question beside the loose roof tile.",
+      "Nothing stays simple near this loose roof tile.",
+      "I have work. The loose roof tile will not wait.",
+      "Someone else knows. I only mind the loose roof tile."
+    ],
+    "confess": [
+      "I checked the loose roof tile twice. I could not sleep.",
+      "I miss the old sound of the loose roof tile.",
+      "I kept the loose roof tile when I should have sold it.",
+      "The loose roof tile is all I brought back.",
+      "I said the loose roof tile was sound. It was not.",
+      "I would trade the loose roof tile for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my loose roof tile.",
+      "Even the loose roof tile has better manners.",
+      "Careful. The loose roof tile bites strangers.",
+      "The loose roof tile gets more visitors than I do.",
+      "I could teach the loose roof tile to bargain faster.",
+      "Try smiling. It has worked on the loose roof tile."
+    ],
+    "warn": [
+      "Keep clear of the loose roof tile after dark.",
+      "If the loose roof tile goes quiet, come find me.",
+      "The cold has cracked the loose roof tile.",
+      "Someone moved the loose roof tile last night.",
+      "Do not lean on the loose roof tile. Not yet.",
+      "Watch the road, not just the loose roof tile."
+    ],
+    "bargain": [
+      "Mend the loose roof tile, and we can talk.",
+      "A warm meal is worth more than the loose roof tile.",
+      "I need wood before I need another loose roof tile.",
+      "Bring honest work. Leave the loose roof tile alone.",
+      "I would lend the loose roof tile to someone I knew.",
+      "The loose roof tile cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the loose roof tile.",
+      "They say the loose roof tile sounds different at night.",
+      "Yesterday a child hid behind the loose roof tile.",
+      "There was frost on the loose roof tile before dawn.",
+      "A stranger asked the price of the loose roof tile.",
+      "Nobody admits to cleaning the loose roof tile."
+    ],
+    "test": [
+      "Would you share your last log beside the loose roof tile?",
+      "If I left the loose roof tile here, would it stay?",
+      "Tell me what the loose roof tile is worth to you.",
+      "Would you wait with me beside the loose roof tile?",
+      "Can you keep watch while I fix the loose roof tile?",
+      "What would you carry instead of the loose roof tile?"
+    ]
+  },
+  "wren": {
+    "ask": [
+      "Have you seen the rabbit snare today?",
+      "What brought you past my rabbit snare?",
+      "Can you hear that sound beyond the rabbit snare?",
+      "Who sent you to look at the rabbit snare?",
+      "Would you mend a broken rabbit snare?",
+      "Does the rabbit snare remind you of home?"
+    ],
+    "deflect": [
+      "The rabbit snare needs tending. Ask another day.",
+      "I know my rabbit snare. Other things, less so.",
+      "Leave that question beside the rabbit snare.",
+      "Nothing stays simple near this rabbit snare.",
+      "I have work. The rabbit snare will not wait.",
+      "Someone else knows. I only mind the rabbit snare."
+    ],
+    "confess": [
+      "I checked the rabbit snare twice. I could not sleep.",
+      "I miss the old sound of the rabbit snare.",
+      "I kept the rabbit snare when I should have sold it.",
+      "The rabbit snare is all I brought back.",
+      "I said the rabbit snare was sound. It was not.",
+      "I would trade the rabbit snare for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my rabbit snare.",
+      "Even the rabbit snare has better manners.",
+      "Careful. The rabbit snare bites strangers.",
+      "The rabbit snare gets more visitors than I do.",
+      "I could teach the rabbit snare to bargain faster.",
+      "Try smiling. It has worked on the rabbit snare."
+    ],
+    "warn": [
+      "Keep clear of the rabbit snare after dark.",
+      "If the rabbit snare goes quiet, come find me.",
+      "The cold has cracked the rabbit snare.",
+      "Someone moved the rabbit snare last night.",
+      "Do not lean on the rabbit snare. Not yet.",
+      "Watch the road, not just the rabbit snare."
+    ],
+    "bargain": [
+      "Mend the rabbit snare, and we can talk.",
+      "A warm meal is worth more than the rabbit snare.",
+      "I need wood before I need another rabbit snare.",
+      "Bring honest work. Leave the rabbit snare alone.",
+      "I would lend the rabbit snare to someone I knew.",
+      "The rabbit snare cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the rabbit snare.",
+      "They say the rabbit snare sounds different at night.",
+      "Yesterday a child hid behind the rabbit snare.",
+      "There was frost on the rabbit snare before dawn.",
+      "A stranger asked the price of the rabbit snare.",
+      "Nobody admits to cleaning the rabbit snare."
+    ],
+    "test": [
+      "Would you share your last log beside the rabbit snare?",
+      "If I left the rabbit snare here, would it stay?",
+      "Tell me what the rabbit snare is worth to you.",
+      "Would you wait with me beside the rabbit snare?",
+      "Can you keep watch while I fix the rabbit snare?",
+      "What would you carry instead of the rabbit snare?"
+    ]
+  },
+  "alder": {
+    "ask": [
+      "Have you seen the grain ledger today?",
+      "What brought you past my grain ledger?",
+      "Can you hear that sound beyond the grain ledger?",
+      "Who sent you to look at the grain ledger?",
+      "Would you mend a broken grain ledger?",
+      "Does the grain ledger remind you of home?"
+    ],
+    "deflect": [
+      "The grain ledger needs tending. Ask another day.",
+      "I know my grain ledger. Other things, less so.",
+      "Leave that question beside the grain ledger.",
+      "Nothing stays simple near this grain ledger.",
+      "I have work. The grain ledger will not wait.",
+      "Someone else knows. I only mind the grain ledger."
+    ],
+    "confess": [
+      "I checked the grain ledger twice. I could not sleep.",
+      "I miss the old sound of the grain ledger.",
+      "I kept the grain ledger when I should have sold it.",
+      "The grain ledger is all I brought back.",
+      "I said the grain ledger was sound. It was not.",
+      "I would trade the grain ledger for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my grain ledger.",
+      "Even the grain ledger has better manners.",
+      "Careful. The grain ledger bites strangers.",
+      "The grain ledger gets more visitors than I do.",
+      "I could teach the grain ledger to bargain faster.",
+      "Try smiling. It has worked on the grain ledger."
+    ],
+    "warn": [
+      "Keep clear of the grain ledger after dark.",
+      "If the grain ledger goes quiet, come find me.",
+      "The cold has cracked the grain ledger.",
+      "Someone moved the grain ledger last night.",
+      "Do not lean on the grain ledger. Not yet.",
+      "Watch the road, not just the grain ledger."
+    ],
+    "bargain": [
+      "Mend the grain ledger, and we can talk.",
+      "A warm meal is worth more than the grain ledger.",
+      "I need wood before I need another grain ledger.",
+      "Bring honest work. Leave the grain ledger alone.",
+      "I would lend the grain ledger to someone I knew.",
+      "The grain ledger cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the grain ledger.",
+      "They say the grain ledger sounds different at night.",
+      "Yesterday a child hid behind the grain ledger.",
+      "There was frost on the grain ledger before dawn.",
+      "A stranger asked the price of the grain ledger.",
+      "Nobody admits to cleaning the grain ledger."
+    ],
+    "test": [
+      "Would you share your last log beside the grain ledger?",
+      "If I left the grain ledger here, would it stay?",
+      "Tell me what the grain ledger is worth to you.",
+      "Would you wait with me beside the grain ledger?",
+      "Can you keep watch while I fix the grain ledger?",
+      "What would you carry instead of the grain ledger?"
+    ]
+  },
+  "bram": {
+    "ask": [
+      "Have you seen the cart axle today?",
+      "What brought you past my cart axle?",
+      "Can you hear that sound beyond the cart axle?",
+      "Who sent you to look at the cart axle?",
+      "Would you mend a broken cart axle?",
+      "Does the cart axle remind you of home?"
+    ],
+    "deflect": [
+      "The cart axle needs tending. Ask another day.",
+      "I know my cart axle. Other things, less so.",
+      "Leave that question beside the cart axle.",
+      "Nothing stays simple near this cart axle.",
+      "I have work. The cart axle will not wait.",
+      "Someone else knows. I only mind the cart axle."
+    ],
+    "confess": [
+      "I checked the cart axle twice. I could not sleep.",
+      "I miss the old sound of the cart axle.",
+      "I kept the cart axle when I should have sold it.",
+      "The cart axle is all I brought back.",
+      "I said the cart axle was sound. It was not.",
+      "I would trade the cart axle for one quiet night."
+    ],
+    "tease": [
+      "You look more tired than my cart axle.",
+      "Even the cart axle has better manners.",
+      "Careful. The cart axle bites strangers.",
+      "The cart axle gets more visitors than I do.",
+      "I could teach the cart axle to bargain faster.",
+      "Try smiling. It has worked on the cart axle."
+    ],
+    "warn": [
+      "Keep clear of the cart axle after dark.",
+      "If the cart axle goes quiet, come find me.",
+      "The cold has cracked the cart axle.",
+      "Someone moved the cart axle last night.",
+      "Do not lean on the cart axle. Not yet.",
+      "Watch the road, not just the cart axle."
+    ],
+    "bargain": [
+      "Mend the cart axle, and we can talk.",
+      "A warm meal is worth more than the cart axle.",
+      "I need wood before I need another cart axle.",
+      "Bring honest work. Leave the cart axle alone.",
+      "I would lend the cart axle to someone I knew.",
+      "The cart axle cost a whole winter of work."
+    ],
+    "gossip": [
+      "Someone left flowers by the cart axle.",
+      "They say the cart axle sounds different at night.",
+      "Yesterday a child hid behind the cart axle.",
+      "There was frost on the cart axle before dawn.",
+      "A stranger asked the price of the cart axle.",
+      "Nobody admits to cleaning the cart axle."
+    ],
+    "test": [
+      "Would you share your last log beside the cart axle?",
+      "If I left the cart axle here, would it stay?",
+      "Tell me what the cart axle is worth to you.",
+      "Would you wait with me beside the cart axle?",
+      "Can you keep watch while I fix the cart axle?",
+      "What would you carry instead of the cart axle?"
+    ]
+  }
+}

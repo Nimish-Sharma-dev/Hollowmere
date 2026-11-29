@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { findTarget } from "../../apps/game/src/interaction.ts";
+import { LOCATIONS } from "../../apps/game/src/world.ts";
 import { test, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { loadContent } from "../../packages/content/src/loader.ts";
@@ -314,4 +317,169 @@ test("viewport coverage and unobstructed responsive controls", async ({
       path: `artifacts/fixed-${info.project.name}-${width}.png`,
     });
   }
+});
+
+test("expanded village is traversable and new residents can be spoken to", async ({
+  page,
+}, info) => {
+  const s = newSession(content, null, 42);
+  s.position = { x: 46.5, y: 18.5 };
+  await page.goto("/");
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(s),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("ArrowRight");
+  await page.locator("#save").click();
+  const crossed = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("hollowmere.save.v1")!).position,
+  );
+  expect(crossed.x).toBeGreaterThan(48);
+  s.position = { x: 52.5, y: 29.5 };
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(s),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await expect(page.locator("#prompt")).toContainText("Nella");
+  await page.locator("#interact").click();
+  await expect(page.getByRole("dialog")).toContainText("Warm ovens");
+  await page.getByRole("button", { name: "Back to village" }).click();
+  await page.keyboard.down("ArrowDown");
+  await page.waitForTimeout(250);
+  await page.keyboard.up("ArrowDown");
+  await page.locator("#save").click();
+  const walked = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("hollowmere.save.v1")!).position,
+  );
+  expect(walked.y).toBeGreaterThan(30);
+  await page.screenshot({
+    path: `artifacts/expanded-${info.project.name}.png`,
+  });
+});
+
+test("a completed journey leaves a readable Chronicle and a monument in the next village", async ({
+  page,
+}) => {
+  const session = newSession(content, null, 71);
+  session.state.player.stats.health = 0;
+  session.state.player.alive = false;
+  await page.goto("/");
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(session),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await page.getByRole("button", { name: "Read Chronicle" }).click();
+  await expect(
+    page.getByRole("heading", { name: "The Arrival" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await page.getByRole("button", { name: "Read Chronicle" }).click();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("hollowmere.legends.v1")!).length,
+    ),
+  ).toBe(1);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PNG" }).click();
+  const image = await download;
+  expect(image.suggestedFilename()).toBe("hollowmere-chronicle.png");
+  expect([...(await readFile((await image.path())!)).subarray(0, 8)]).toEqual([
+    137, 80, 78, 71, 13, 10, 26, 10,
+  ]);
+  for (let i = 1; i < 6; i++)
+    await page.getByRole("button", { name: "Next page" }).click();
+  await expect(
+    page.getByRole("heading", { name: "The Aftermath" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Return to title" }).click();
+  await page
+    .getByRole("button", { name: "Explore without the prelude" })
+    .click();
+  await page.getByRole("button", { name: "Got it, let's go" }).click();
+  await page.locator("#journal").click();
+  await expect(page.getByRole("dialog")).toContainText("Relationships");
+  await page.getByRole("button", { name: "Back to village" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const next = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("hollowmere.save.v1")!),
+  );
+  expect(next.journey.monuments).toHaveLength(1);
+  const monument = next.journey.monuments[0];
+  next.position = LOCATIONS[monument.location];
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    JSON.stringify(next),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await page.locator("#interact").click();
+  await expect(page.getByRole("dialog")).toContainText(monument.legendText);
+});
+
+test("NPC conversation uses the proxy and rejects an early clue", async ({
+  page,
+}) => {
+  const setup = await prepareRun(
+    content,
+    makeLore(),
+    personaAnswers(2),
+    713,
+    [],
+    [],
+  );
+  const s = newSession(content, setup);
+  for (const p of Object.values(LOCATIONS)) {
+    s.position = { ...p };
+    if (findTarget(s, content)?.kind === "npc") break;
+  }
+  expect(findTarget(s, content)?.kind).toBe("npc");
+  await page.addInitScript(() => {
+    let turns = 0;
+    window.hollowmereStoryTransport = {
+      async complete(id) {
+        if (id !== "P4") throw new Error("offline");
+        turns++;
+        return {
+          lines: [
+            turns === 1 ? "I saw the mill wheel stop." : "A forbidden reveal.",
+          ],
+          mood: "calm",
+          memory_candidate: null,
+          trust_delta: 0,
+          reveals_clue_id: turns === 1 ? null : "oily_flask",
+          offers_action_id: null,
+        };
+      },
+    };
+  });
+  await page.goto("/");
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(s),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await page.locator("#interact").click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "I saw the mill wheel stop.",
+  );
+  await page.getByRole("dialog").locator(".choices button").first().click();
+  await page.getByRole("button", { name: "Leave conversation" }).click();
+  await page.locator("#save").click();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("hollowmere.save.v1")!),
+  );
+  expect(saved.journey.memory.journal.discoveredClues).toEqual([]);
+  expect(
+    saved.journey.quotes.map((q: { quote: string }) => q.quote),
+  ).not.toContain("A forbidden reveal.");
 });

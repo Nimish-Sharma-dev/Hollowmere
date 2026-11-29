@@ -1,0 +1,464 @@
+{
+  "confront_hoarder": {
+    "id": "confront_hoarder",
+    "title": "The Hidden Granary",
+    "prompt": "You discover a cache of grain hoarded away while the village goes hungry.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "distribute_food",
+        "label": "Distribute it to the starving villagers",
+        "description": "Take the grain and open it to everyone in the square.",
+        "archetypeWeights": {
+          "shepherd": 3,
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hunger": -2,
+            "hope": 2,
+            "unity": 1
+          },
+          "flags": [
+            "hoard_distributed"
+          ]
+        }
+      },
+      {
+        "id": "blackmail_hoarder",
+        "label": "Demand a cut to keep quiet",
+        "description": "Keep the secret in exchange for winter provisions.",
+        "archetypeWeights": {
+          "trickster": 3,
+          "scavenger": 2
+        },
+        "effects": {
+          "flags": [
+            "hoarder_blackmailed"
+          ]
+        }
+      },
+      {
+        "id": "arrest_hoarder",
+        "label": "Demand public punishment",
+        "description": "Expose the hoarder and demand Captain Voss take severe action.",
+        "archetypeWeights": {
+          "tyrant": 3,
+          "lone_wolf": 1
+        },
+        "effects": {
+          "villageStats": {
+            "fear": 2,
+            "unity": -1
+          },
+          "flags": [
+            "hoarder_punished"
+          ]
+        }
+      }
+    ]
+  },
+  "share_winter_fuel": {
+    "id": "share_winter_fuel",
+    "title": "The Frozen Night",
+    "prompt": "A blizzard hits. A shivering family asks for half your firewood supply.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "share_all",
+        "label": "Share your wood freely",
+        "description": "Give them what they need, even if it leaves you cold.",
+        "archetypeWeights": {
+          "shepherd": 3,
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1,
+            "unity": 2
+          },
+          "flags": [
+            "wood_shared"
+          ]
+        }
+      },
+      {
+        "id": "barter_wood",
+        "label": "Sell it for scrap and iron",
+        "description": "Nothing is free in winter. Name a steep price.",
+        "archetypeWeights": {
+          "scavenger": 3,
+          "trickster": 1
+        },
+        "effects": {
+          "flags": [
+            "wood_sold"
+          ]
+        }
+      },
+      {
+        "id": "turn_away",
+        "label": "Bar the door",
+        "description": "Survival requires selfishness. You cannot save everyone.",
+        "archetypeWeights": {
+          "lone_wolf": 3,
+          "tyrant": 1
+        },
+        "effects": {
+          "villageStats": {
+            "hope": -1,
+            "fear": 1
+          },
+          "flags": [
+            "refused_shelter"
+          ]
+        }
+      }
+    ]
+  },
+  "ration_queue": {
+    "id": "ration_queue",
+    "title": "Ration Queue",
+    "prompt": "The last ration cart reaches the square.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Feed the sick first",
+        "description": "Feed the sick first",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Keep equal portions",
+        "description": "Keep equal portions",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "broken_pump": {
+    "id": "broken_pump",
+    "title": "Broken Pump",
+    "prompt": "The pump handle snaps before dawn.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Volunteer a shift",
+        "description": "Volunteer a shift",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Call a village meeting",
+        "description": "Call a village meeting",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "missing_lamb": {
+    "id": "missing_lamb",
+    "title": "Missing Lamb",
+    "prompt": "A lamb wanders beyond the gate.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Lead the search",
+        "description": "Lead the search",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Keep watch here",
+        "description": "Keep watch here",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "wet_grain": {
+    "id": "wet_grain",
+    "title": "Wet Grain",
+    "prompt": "Rain leaks onto the seed grain.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Carry sacks uphill",
+        "description": "Carry sacks uphill",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Organize the drying floor",
+        "description": "Organize the drying floor",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "late_patrol": {
+    "id": "late_patrol",
+    "title": "Late Patrol",
+    "prompt": "Two guards miss the evening bell.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Search the trail",
+        "description": "Search the trail",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Strengthen the gate",
+        "description": "Strengthen the gate",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "cold_hearth": {
+    "id": "cold_hearth",
+    "title": "Cold Hearth",
+    "prompt": "A keeper offers you hot broth and a place by the fire in exchange for a shift on the village watch.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "take_watch",
+        "label": "Eat, warm up and owe a watch shift",
+        "description": "Recover warmth and hunger at the cost of energy.",
+        "archetypeWeights": {
+          "shepherd": 1
+        },
+        "effects": {
+          "playerStats": {
+            "hunger": 24,
+            "warmth": 18,
+            "energy": -8
+          },
+          "flags": [
+            "owes_watch"
+          ]
+        }
+      },
+      {
+        "id": "leave_broth",
+        "label": "Leave the broth for another traveller",
+        "description": "Give someone else your place.",
+        "archetypeWeights": {
+          "peacemaker": 1
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "market_dispute": {
+    "id": "market_dispute",
+    "title": "Market Dispute",
+    "prompt": "Two families claim one stall.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Hear both accounts",
+        "description": "Hear both accounts",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Draw lots",
+        "description": "Draw lots",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "sick_messenger": {
+    "id": "sick_messenger",
+    "title": "Sick Messenger",
+    "prompt": "A messenger collapses beside the mill.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Stay with them",
+        "description": "Stay with them",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Fetch the healer",
+        "description": "Fetch the healer",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "cracked_beam": {
+    "id": "cracked_beam",
+    "title": "Cracked Beam",
+    "prompt": "The hall roof sags under snow.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Brace the beam",
+        "description": "Brace the beam",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Clear the hall",
+        "description": "Clear the hall",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  },
+  "last_wagon": {
+    "id": "last_wagon",
+    "title": "Last Wagon",
+    "prompt": "One wagon can leave before the pass closes.",
+    "involvedNpcIds": [],
+    "choices": [
+      {
+        "id": "offer_help",
+        "label": "Take the injured",
+        "description": "Take the injured",
+        "archetypeWeights": {
+          "shepherd": 2
+        },
+        "effects": {
+          "villageStats": {
+            "hope": 1
+          }
+        }
+      },
+      {
+        "id": "organize",
+        "label": "Carry seed grain",
+        "description": "Carry seed grain",
+        "archetypeWeights": {
+          "peacemaker": 2
+        },
+        "effects": {
+          "villageStats": {
+            "unity": 1
+          }
+        }
+      }
+    ]
+  }
+}

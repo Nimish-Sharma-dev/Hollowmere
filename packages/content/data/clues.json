@@ -1,0 +1,323 @@
+[
+  {
+    "id": "oily_flask",
+    "locationIds": [
+      "well",
+      "mill"
+    ],
+    "text": "A flask with an oily film, left near the water."
+  },
+  {
+    "id": "missing_herbs",
+    "locationIds": [
+      "chapel",
+      "forest_edge"
+    ],
+    "text": "Bitter herbs are missing from the healer's shelf."
+  },
+  {
+    "id": "grain_sacks",
+    "locationIds": [
+      "home_alder",
+      "mill",
+      "farm"
+    ],
+    "text": "Sacks stamped with this year's mark, stacked where they should not be."
+  },
+  {
+    "id": "ledger_gap",
+    "locationIds": [
+      "meeting_hall",
+      "village_gate"
+    ],
+    "text": "A ledger page torn out at the exact day the stores were counted."
+  },
+  {
+    "id": "candle_wax",
+    "locationIds": [
+      "chapel",
+      "forest_edge"
+    ],
+    "text": "Fresh wax in a place no service is held."
+  },
+  {
+    "id": "chalk_marks",
+    "locationIds": [
+      "well",
+      "watchtower"
+    ],
+    "text": "Chalk marks repeated on stones around the village."
+  },
+  {
+    "id": "coin_purse",
+    "locationIds": [
+      "village_gate",
+      "forge"
+    ],
+    "text": "A purse of foreign coins, hastily hidden."
+  },
+  {
+    "id": "open_latch",
+    "locationIds": [
+      "watchtower",
+      "village_gate"
+    ],
+    "text": "The gate latch has been oiled so it will not creak."
+  },
+  {
+    "id": "wrong_letter",
+    "locationIds": [
+      "meeting_hall",
+      "home_tobin"
+    ],
+    "text": "A letter addressed to a name nobody here answers to."
+  },
+  {
+    "id": "old_wanted_bill",
+    "locationIds": [
+      "village_gate",
+      "forge"
+    ],
+    "text": "A faded wanted bill with a familiar face half scraped away."
+  },
+  {
+    "id": "burned_note",
+    "locationIds": [
+      "forge",
+      "meeting_hall"
+    ],
+    "text": "Ashes of a note that mentions a sum and a date."
+  },
+  {
+    "id": "widows_word",
+    "locationIds": [
+      "chapel",
+      "farm"
+    ],
+    "text": "A widow remembers who came asking about an old promise."
+  },
+  {
+    "id": "empty_vial",
+    "locationIds": [
+      "chapel",
+      "home_edda"
+    ],
+    "text": "An empty vial with a healer's seal, cleaned too well."
+  },
+  {
+    "id": "small_footprints",
+    "locationIds": [
+      "well",
+      "village_gate"
+    ],
+    "text": "Small footprints that go in but do not come out the same way."
+  },
+  {
+    "id": "boot_prints",
+    "locationIds": [
+      "forest_edge",
+      "watchtower"
+    ],
+    "text": "Boot prints heading out and back at the same hour."
+  },
+  {
+    "id": "signal_lantern",
+    "locationIds": [
+      "watchtower",
+      "forest_edge"
+    ],
+    "text": "A lantern with a shutter, hung where only the woods can see it."
+  },
+  {
+    "id": "short_measures",
+    "locationIds": [
+      "mill",
+      "farm"
+    ],
+    "text": "Sacks that weigh a little less every morning, though the seals are unbroken."
+  },
+  {
+    "id": "crumb_trail",
+    "locationIds": [
+      "home_pip",
+      "meeting_hall"
+    ],
+    "text": "A thin trail of grain leading away from the store."
+  },
+  {
+    "id": "old_vestments",
+    "locationIds": [
+      "chapel",
+      "home_edda"
+    ],
+    "text": "Folded vestments that no one admits belong to the old keeper."
+  },
+  {
+    "id": "scratched_register",
+    "locationIds": [
+      "chapel",
+      "meeting_hall"
+    ],
+    "text": "A register with one year scratched out."
+  },
+  {
+    "id": "shared_oath",
+    "locationIds": [
+      "mill",
+      "chapel"
+    ],
+    "text": "Two names scratched beneath a promise."
+  },
+  {
+    "id": "torn_page",
+    "locationIds": [
+      "home_tobin",
+      "mill"
+    ],
+    "text": "A torn page that should have a second half."
+  },
+  {
+    "id": "unsent_letters",
+    "locationIds": [
+      "chapel",
+      "home_edda"
+    ],
+    "text": "A bundle of letters never sent, tied with thread."
+  },
+  {
+    "id": "small_grave",
+    "locationIds": [
+      "forest_edge",
+      "chapel"
+    ],
+    "text": "A small cairn kept clear of weeds."
+  },
+  {
+    "id": "toll_stamp",
+    "text": "Someone left evidence here: toll stamp.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "white_tracks",
+    "text": "Someone left evidence here: white tracks.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "spare_chain",
+    "text": "Someone left evidence here: spare chain.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "split_handle",
+    "text": "Someone left evidence here: split handle.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "cut_rope",
+    "text": "Someone left evidence here: cut rope.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "delivery_token",
+    "text": "Someone left evidence here: delivery token.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "fresh_mortar",
+    "text": "Someone left evidence here: fresh mortar.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "hinge_print",
+    "text": "Someone left evidence here: hinge print.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "wax_chip",
+    "text": "Someone left evidence here: wax chip.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "double_stamp",
+    "text": "Someone left evidence here: double stamp.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "old_map",
+    "text": "Someone left evidence here: old map.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "crossed_marker",
+    "text": "Someone left evidence here: crossed marker.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "warm_bricks",
+    "text": "Someone left evidence here: warm bricks.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "tithe_receipt",
+    "text": "Someone left evidence here: tithe receipt.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "second_bowl",
+    "text": "Someone left evidence here: second bowl.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "loft_key",
+    "text": "Someone left evidence here: loft key.",
+    "locationIds": [
+      "mill",
+      "meeting_hall"
+    ]
+  }
+]

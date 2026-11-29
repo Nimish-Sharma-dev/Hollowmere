@@ -132,5 +132,387 @@
     "kind": "clothing",
     "stack": 1,
     "warmth": 8
+  },
+  "kindling": {
+    "id": "kindling",
+    "name": "Kindling",
+    "kind": "resource",
+    "stack": 15
+  },
+  "charcoal": {
+    "id": "charcoal",
+    "name": "Charcoal",
+    "kind": "resource",
+    "stack": 15
+  },
+  "wood_peg": {
+    "id": "wood_peg",
+    "name": "Wood Peg",
+    "kind": "resource",
+    "stack": 15
+  },
+  "bark_strip": {
+    "id": "bark_strip",
+    "name": "Bark Strip",
+    "kind": "resource",
+    "stack": 15
+  },
+  "leather": {
+    "id": "leather",
+    "name": "Leather",
+    "kind": "resource",
+    "stack": 15
+  },
+  "sinew": {
+    "id": "sinew",
+    "name": "Sinew",
+    "kind": "resource",
+    "stack": 15
+  },
+  "cord": {
+    "id": "cord",
+    "name": "Cord",
+    "kind": "resource",
+    "stack": 15
+  },
+  "flint": {
+    "id": "flint",
+    "name": "Flint",
+    "kind": "resource",
+    "stack": 15
+  },
+  "iron_blank": {
+    "id": "iron_blank",
+    "name": "Iron Blank",
+    "kind": "resource",
+    "stack": 15
+  },
+  "berry_tart": {
+    "id": "berry_tart",
+    "name": "Berry Tart",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 35
+    }
+  },
+  "meat_pie": {
+    "id": "meat_pie",
+    "name": "Meat Pie",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 48
+    }
+  },
+  "trail_ration": {
+    "id": "trail_ration",
+    "name": "Trail Ration",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 30
+    }
+  },
+  "berry_compote": {
+    "id": "berry_compote",
+    "name": "Berry Compote",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 19
+    }
+  },
+  "jerky": {
+    "id": "jerky",
+    "name": "Jerky",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 32
+    }
+  },
+  "hearth_toast": {
+    "id": "hearth_toast",
+    "name": "Hearth Toast",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 25
+    }
+  },
+  "hunters_stew": {
+    "id": "hunters_stew",
+    "name": "Hunters Stew",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 40
+    }
+  },
+  "smoked_haunch": {
+    "id": "smoked_haunch",
+    "name": "Smoked Haunch",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 34
+    }
+  },
+  "berry_glazed_roast": {
+    "id": "berry_glazed_roast",
+    "name": "Berry Glazed Roast",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 42
+    }
+  },
+  "camp_sandwich": {
+    "id": "camp_sandwich",
+    "name": "Camp Sandwich",
+    "kind": "food",
+    "stack": 15,
+    "food": {
+      "hunger": 55
+    }
+  },
+  "leather_vest": {
+    "id": "leather_vest",
+    "name": "Leather Vest",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 4
+  },
+  "hide_mittens": {
+    "id": "hide_mittens",
+    "name": "Hide Mittens",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 3
+  },
+  "winter_boots": {
+    "id": "winter_boots",
+    "name": "Winter Boots",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 5
+  },
+  "lined_hood": {
+    "id": "lined_hood",
+    "name": "Lined Hood",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 6
+  },
+  "trapper_coat": {
+    "id": "trapper_coat",
+    "name": "Trapper Coat",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 10
+  },
+  "leather_wrap": {
+    "id": "leather_wrap",
+    "name": "Leather Wrap",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 3
+  },
+  "storm_mantle": {
+    "id": "storm_mantle",
+    "name": "Storm Mantle",
+    "kind": "clothing",
+    "stack": 1,
+    "warmth": 9
+  },
+  "splint": {
+    "id": "splint",
+    "name": "Splint",
+    "kind": "remedy",
+    "stack": 15,
+    "remedy": {
+      "heal": 11
+    }
+  },
+  "pressure_wrap": {
+    "id": "pressure_wrap",
+    "name": "Pressure Wrap",
+    "kind": "remedy",
+    "stack": 15,
+    "remedy": {
+      "heal": 17
+    }
+  },
+  "field_dressing": {
+    "id": "field_dressing",
+    "name": "Field Dressing",
+    "kind": "remedy",
+    "stack": 15,
+    "remedy": {
+      "heal": 30
+    }
+  },
+  "padded_splint": {
+    "id": "padded_splint",
+    "name": "Padded Splint",
+    "kind": "remedy",
+    "stack": 15,
+    "remedy": {
+      "heal": 20
+    }
+  },
+  "field_kit": {
+    "id": "field_kit",
+    "name": "Field Kit",
+    "kind": "remedy",
+    "stack": 15,
+    "remedy": {
+      "heal": 38
+    }
+  },
+  "flint_hatchet": {
+    "id": "flint_hatchet",
+    "name": "Flint Hatchet",
+    "kind": "tool",
+    "stack": 1,
+    "tool": {
+      "type": "axe",
+      "power": 1
+    }
+  },
+  "iron_hatchet": {
+    "id": "iron_hatchet",
+    "name": "Iron Hatchet",
+    "kind": "tool",
+    "stack": 1,
+    "tool": {
+      "type": "axe",
+      "power": 3
+    }
+  },
+  "woodsmans_axe": {
+    "id": "woodsmans_axe",
+    "name": "Woodsmans Axe",
+    "kind": "tool",
+    "stack": 1,
+    "tool": {
+      "type": "axe",
+      "power": 4
+    }
+  },
+  "flint_pick": {
+    "id": "flint_pick",
+    "name": "Flint Pick",
+    "kind": "tool",
+    "stack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "power": 1
+    }
+  },
+  "miners_pick": {
+    "id": "miners_pick",
+    "name": "Miners Pick",
+    "kind": "tool",
+    "stack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "power": 2
+    }
+  },
+  "quarry_pick": {
+    "id": "quarry_pick",
+    "name": "Quarry Pick",
+    "kind": "tool",
+    "stack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "power": 3
+    }
+  },
+  "walking_staff": {
+    "id": "walking_staff",
+    "name": "Walking Staff",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 6,
+      "range": 2,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
+  },
+  "stone_club": {
+    "id": "stone_club",
+    "name": "Stone Club",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 9,
+      "range": 1.5,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
+  },
+  "flint_knife": {
+    "id": "flint_knife",
+    "name": "Flint Knife",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 9,
+      "range": 1.2,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
+  },
+  "hunting_spear": {
+    "id": "hunting_spear",
+    "name": "Hunting Spear",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 12,
+      "range": 2.3,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
+  },
+  "iron_spear": {
+    "id": "iron_spear",
+    "name": "Iron Spear",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 15,
+      "range": 2.3,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
+  },
+  "woods_blade": {
+    "id": "woods_blade",
+    "name": "Woods Blade",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 16,
+      "range": 1.5,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
+  },
+  "iron_cudgel": {
+    "id": "iron_cudgel",
+    "name": "Iron Cudgel",
+    "kind": "weapon",
+    "stack": 1,
+    "weapon": {
+      "damage": 12,
+      "range": 1.5,
+      "cooldown": 10,
+      "knockback": 0.4
+    }
   }
 }

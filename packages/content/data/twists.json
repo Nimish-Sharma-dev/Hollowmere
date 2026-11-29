@@ -1,0 +1,42 @@
+[
+  {
+    "id": "friend_is_informant",
+    "name": "The friend was the informant",
+    "requires": {
+      "roles": [
+        "spy",
+        "traitor"
+      ],
+      "minAttitude": 1
+    }
+  },
+  {
+    "id": "victim_is_guilty",
+    "name": "The victim was guilty",
+    "requires": {
+      "roles": [
+        "victim"
+      ]
+    }
+  },
+  {
+    "id": "leader_was_right",
+    "name": "The leader was right all along",
+    "requires": {
+      "roles": [
+        "weary_leader"
+      ]
+    }
+  },
+  {
+    "id": "outsider_is_kin",
+    "name": "The outsider is kin",
+    "requires": {
+      "roles": [
+        "ally_trader",
+        "swindler",
+        "impostor"
+      ]
+    }
+  }
+]

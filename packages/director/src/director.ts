@@ -1,3 +1,4 @@
+import { DILEMMA_TEMPLATES } from './dilemmas.ts';
 import type { ContentBundle, Id } from '../../shared/src/index.ts';
 import { assignSlots, checkRequirements, eligibleNpcs, validateAssignment } from '../../engine/src/events.ts';
 import { Rng, hashSeed } from '../../engine/src/rng.ts';
@@ -18,6 +19,7 @@ export interface EligibleEvent {
 }
 
 export interface Beat {
+  rumorSeed?: string;
   event_id: Id;
   tags: string[];
   stance: Stance;
@@ -36,7 +38,7 @@ export const newDirectorMemory = (): DirectorMemory => ({ beats: [], stanceCount
 export const STANCE_TARGET: Record<Stance, number> = { mirror: 0.4, challenge: 0.4, wildcard: 0.2 };
 /** after this many decisions the quota is enforced */
 export const QUOTA_MIN_DECISIONS = 8;
-export const QUOTA_TOLERANCE = 0.25;
+export const QUOTA_TOLERANCE = 0.10;
 
 export interface DirectorOutput {
   diagnosis: string;
@@ -67,7 +69,7 @@ export interface DirectorInput {
   behaviourTags?: string[];
 }
 
-const CHALLENGE_TAGS = ['conflict', 'crime', 'secret'];
+const CHALLENGE_TAGS = ['conflict', 'crime', 'secret', 'escalation', 'confrontation'];
 const MIRROR_TAGS = ['kindness', 'relief'];
 const LIFELINE_TAGS = ['relief', 'kindness'];
 const isCrisisTag = (t: string): boolean => t.startsWith('crisis_');
@@ -136,7 +138,7 @@ export function fallbackDirector(input: DirectorInput): DirectorOutput | null {
   const actTags = progress < 1 / 3 ? bible.arc.act1_event_tags : progress < 2 / 3 ? bible.arc.act2_event_tags : bible.arc.act3_event_tags;
   const recentIds = memory.beats.slice(-6).map((b) => b.event_id);
   const score = (e: EligibleEvent): number =>
-    (1 + (e.tags.includes(crisis.eventTag) ? 2 : 0) + (e.tags.some((t) => actTags.includes(t) && !isCrisisTag(t)) ? 3 : 0) + (e.tags.includes(`tone_${bible.fingerprint.tone}`) ? 0.5 : 0) + rng.next() * 0.5) / (1 + 2 * recentIds.filter((id) => id === e.id).length);
+    (1 + (e.tags.includes(crisis.eventTag) ? 2 : 0) + (e.tags.some((t) => actTags.includes(t) && !isCrisisTag(t)) ? 9 : 0) + (e.tags.includes(`tone_${bible.fingerprint.tone}`) ? 0.5 : 0) + rng.next() * 0.5) / (1 + 2 * recentIds.filter((id) => id === e.id).length);
 
   // which stance do we want?
   const total = memory.stanceCounts.mirror + memory.stanceCounts.challenge + memory.stanceCounts.wildcard;
@@ -146,7 +148,8 @@ export function fallbackDirector(input: DirectorInput): DirectorOutput | null {
   const deficits = STANCES.map((s) => ({ s, d: STANCE_TARGET[s] - (total === 0 ? 0 : memory.stanceCounts[s] / total) + tilt[s] + rng.next() * 0.05 })).sort((a, b) => b.d - a.d);
   let wanted: Stance = deficits[0]!.s;
   let diagnosis = `Balancing stances (mirror ${memory.stanceCounts.mirror}, challenge ${memory.stanceCounts.challenge}, wildcard ${memory.stanceCounts.wildcard}).`;
-  if (stress.nearCollapse) {
+  const offerLifeline = stress.nearCollapse && !memory.beats.slice(-2).some(b=>b.tags.some(t=>LIFELINE_TAGS.includes(t)));
+  if (offerLifeline) {
     wanted = 'mirror';
     diagnosis = 'The player or village is close to collapse, so offer a lifeline.';
   } else if (stress.lowTensionBeats >= 3) {
@@ -159,7 +162,11 @@ export function fallbackDirector(input: DirectorInput): DirectorOutput | null {
       const l = pool.filter((e) => e.tags.some((t) => LIFELINE_TAGS.includes(t)));
       if (l.length) c = l;
     }
-    if (c.length === 0) return null;
+    if (c.length === 0) {
+      const fromEligible = eligible.filter((e) => classify(e.tags, behaviour) === stance && memory.beats[memory.beats.length - 1]?.event_id !== e.id);
+      if (fromEligible.length) c = fromEligible;
+      else return null;
+    }
     return rng.weighted(c.map((e) => ({ item: e, weight: score(e) })));
   };
   // honour the quota, then fall back through the other stances
@@ -221,7 +228,8 @@ export function fallbackDirector(input: DirectorInput): DirectorOutput | null {
     npc_spawns: [],
     tone: bible.fingerprint.tone,
     difficulty_adjust: stress.nearCollapse ? -1 : stress.lowTensionBeats >= 3 ? 1 : 0,
-    dilemma_template_id: null,
+    dilemma_template_id: offerLifeline && !state.pendingDilemmas.length ? 'cold_hearth' : input.decision.kind === 'evening' && day % 2 === 0 && !state.pendingDilemmas.length
+      ? rng.pick(Object.keys(DILEMMA_TEMPLATES)) : null,
     rumor_seed: null,
     foreshadow_clue_id: foreshadow,
     player_facing_cause: last ? `After ${last.event_id.replace(/_/g, ' ')}, the village is on edge, and ${name} follows.` : `As ${crisis.name.toLowerCase()} deepens, ${name} comes to the surface.`,
@@ -261,8 +269,8 @@ export function validateDirectorOutput(raw: unknown, ctx: { state: GameState; co
   for (const n of out.npc_spawns) if (!ctx.content.npcs[n]) err(`npc_spawns names unknown NPC ${n}`);
   if (!ctx.lore.tones.includes(out.tone)) err(`unknown tone ${out.tone}`);
   if (out.foreshadow_clue_id !== null && !ctx.lore.clues[out.foreshadow_clue_id]) err(`unknown foreshadow clue ${out.foreshadow_clue_id}`);
-  if (out.dilemma_template_id !== null) err('dilemma_template_id must be null until dilemma templates exist (M5)');
-  if (out.rumor_seed !== null) err('rumor_seed must be null until the rumor engine exists (M5)');
+  if (out.dilemma_template_id !== null && !Object.hasOwn(DILEMMA_TEMPLATES,out.dilemma_template_id)) err('unknown dilemma_template_id');
+  if (out.rumor_seed !== null && (!out.rumor_seed.trim() || out.rumor_seed.length > 200)) err('rumor_seed must be a sentence of up to 200 characters');
   // the quota only binds when some eligible event would keep it, and never during a lifeline moment
   if (STANCES.includes(out.stance) && quotaViolation(ctx.memory, out.stance) && !stressSignals(ctx.state, ctx.memory).nearCollapse) {
     const behaviour = ctx.behaviourTags ?? [];

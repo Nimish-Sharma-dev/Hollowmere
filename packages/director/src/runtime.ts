@@ -1,3 +1,4 @@
+import { MODIFIER_LIBRARY } from './daily.ts';
 import type { ContentBundle, Id, Season } from '../../shared/src/index.ts';
 import { runEvent } from '../../engine/src/events.ts';
 import { checkInvariants } from '../../engine/src/invariants.ts';
@@ -59,14 +60,9 @@ function trimBible(b: RunBible): unknown {
   return { crisis: b.crisis.crisis_id, fingerprint: b.fingerprint, cast: b.cast_roles.map((c) => ({ npc: c.npc_id, role: c.role_id, attitude: c.initial_attitude })), arc: b.arc, clock_days: b.crisis.clock_days };
 }
 
-/** One Director decision: try the model (if any), validate hard, fall back to code. */
-export async function decide(input: DirectorInput, client: LlmClient | null, records: CallRecord[]): Promise<{ out: DirectorOutput | null; source: 'llm' | 'fallback' | 'none'; reason: string | null }> {
-  const eligible = listEligible(input.state, input.content);
-  if (eligible.length === 0) return { out: null, source: 'none', reason: 'no_eligible_events' };
-  let reason: string | null = 'no_client';
-  if (client) {
-    const { state, memory } = input;
-    const res = await client.complete('P3', {
+export function directorVars(input: DirectorInput, eligible=listEligible(input.state,input.content)) {
+ const {state,memory}=input;
+ return {
       run_bible: trimBible(input.bible),
       player_profile: { behaviour_tags: input.behaviourTags ?? [] },
       world_state: { day: currentDay(state), phase: currentPhase(state), season: currentSeason(state), village: state.village, weather: state.weather, stats: state.player.stats },
@@ -76,7 +72,17 @@ export async function decide(input: DirectorInput, client: LlmClient | null, rec
       stance_quota: { target: STANCE_TARGET, counts: memory.stanceCounts },
       director_seed: input.seed,
       decision_point: input.decision,
-    });
+  };
+}
+
+/** One Director decision: try the model (if any), validate hard, fall back to code. */
+export async function decide(input: DirectorInput, client: LlmClient | null, records: CallRecord[]): Promise<{ out: DirectorOutput | null; source: 'llm' | 'fallback' | 'none'; reason: string | null }> {
+  const eligible = listEligible(input.state, input.content);
+  if (eligible.length === 0) return { out: null, source: 'none', reason: 'no_eligible_events' };
+  let reason: string | null = 'no_client';
+  if (client) {
+    const { state, memory } = input;
+    const res = await client.complete('P3', directorVars(input,eligible));
     records.push(...res.records);
     if (res.ok) {
       const v = validateDirectorOutput(res.json, { state, content: input.content, lore: input.lore, eligible, memory, behaviourTags: input.behaviourTags });
@@ -92,16 +98,17 @@ export async function decide(input: DirectorInput, client: LlmClient | null, rec
 export function applyDirectorOutput(state: GameState, content: ContentBundle, out: DirectorOutput, memory: DirectorMemory): boolean {
   const r = runEvent(state, content, out.chosen_event_id, { assignment: out.slot_assignments });
   if (!r.ok) return false;
+  if(out.dilemma_template_id && !state.pendingDilemmas.includes(out.dilemma_template_id)) state.pendingDilemmas.push(out.dilemma_template_id);
   for (const n of out.npc_spawns) {
     const npc = state.npcs[n];
     if (npc) npc.override = { location: content.npcs[n]!.gather, untilTick: startTickOfDay(currentDay(state) + 1) };
   }
-  state.modifiers.hungerMult = Math.max(0.9, Math.min(1.1, 1 + 0.1 * out.difficulty_adjust));
+  state.modifiers.hungerMult = (MODIFIER_LIBRARY[state.modifiers.id ?? '']?.effects.hungerMult ?? 1) * Math.max(0.9, Math.min(1.1, 1 + 0.1 * out.difficulty_adjust));
   if (out.foreshadow_clue_id && !state.plantedClues.includes(out.foreshadow_clue_id)) {
     state.plantedClues.push(out.foreshadow_clue_id);
     memory.foreshadowed = true;
   }
-  memory.beats.push({ event_id: out.chosen_event_id, tags: content.events[out.chosen_event_id]!.tags, stance: out.stance, day: currentDay(state) });
+  memory.beats.push({ ...(out.rumor_seed ? {rumorSeed:out.rumor_seed} : {}), event_id: out.chosen_event_id, tags: content.events[out.chosen_event_id]!.tags, stance: out.stance, day: currentDay(state) });
   memory.stanceCounts[out.stance]++;
   return true;
 }
