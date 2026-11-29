@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "village_sprites",
+      "file": "sprites.json",
+      "kind": "pixel_atlas",
+      "width": 16,
+      "height": 16,
+      "source": "Original code-authored Hollowmere pixel patterns and shared village palette; visual direction from user reference, no reference pixels copied",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "hearth_audio",
+      "file": "audio.json",
+      "kind": "synth_score",
+      "source": "Original Hollowmere M2 oscillator notes",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "character_looks",
+      "file": "characters.json",
+      "kind": "character_looks",
+      "width": 16,
+      "height": 24,
+      "source": "Original code-authored Hollowmere character looks; rendered by apps/game/src/characters.ts",
+      "license": "CC0-1.0"
+    }
+  ]
+}
