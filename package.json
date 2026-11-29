@@ -1,0 +1,44 @@
+{
+  "name": "hollowmere",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"packages/**/test/**/*.test.ts\"",
+    "sim": "node packages/engine/scripts/sim.ts",
+    "verify": "pnpm typecheck && pnpm test && pnpm test:client && pnpm content:lint && pnpm asset:lint && pnpm map:compile && pnpm build && pnpm client:lint && pnpm format:check",
+    "content:lint": "node packages/content/scripts/lint.ts",
+    "gen:prompts": "node packages/director/scripts/gen-prompts.ts",
+    "build:edge": "node packages/director/scripts/build-edge.ts",
+    "director:sim": "node packages/director/scripts/sim.ts",
+    "cost": "node packages/director/scripts/cost.ts",
+    "llm:smoke": "node packages/director/scripts/llm-smoke.ts",
+    "edge:smoke": "node packages/director/scripts/edge-smoke.ts",
+    "bibles": "node packages/director/scripts/bibles.ts",
+    "dev": "vite --config apps/game/vite.config.ts",
+    "build": "vite build --config apps/game/vite.config.ts",
+    "asset:lint": "node tools/asset-lint.ts",
+    "map:compile": "node tools/map-compile.ts",
+    "test:client": "node --test \"tests/unit/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "eval:m4": "node packages/evals/scripts/divergence.ts",
+    "client:lint": "node tools/client-lint.ts",
+    "format:check": "prettier --check \"apps/game/src/*.{ts,css}\" \"apps/game/*.ts\" \"apps/game/index.html\" \"packages/onboarding/**/*.ts\" \"packages/evals/**/*.ts\" \"tests/**/*.ts\" \"tools/*.ts\" playwright.config.ts",
+    "map:preview": "node tools/map-preview.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.0.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "phaser": "^4.2.1"
+  },
+  "packageManager": "pnpm@9.12.0"
+}

@@ -1,0 +1,12 @@
+node_modules
+*.log
+.DS_Store
+.env
+.env.*
+pricing.json
+supabase/.temp/
+supabase/.branches/
+apps/game/dist/
+playwright-report/
+test-results/
+artifacts/
