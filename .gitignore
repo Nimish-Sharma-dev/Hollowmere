@@ -1,8 +1,8 @@
-node_modules
-*.log
-.DS_Store
 .env
 .env.*
+node_modules/
+dist/
+coverage/
 pricing.json
 supabase/.temp/
 supabase/.branches/
