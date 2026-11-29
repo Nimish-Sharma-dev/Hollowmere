@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#142d32" />
+    <title>Hollowmere — The road ends here</title>
+  </head>
+  <body>
+    <main id="app">
+      <header>
+        <span class="wordmark">HOLLOWMERE</span
+        ><span id="day">A fire. A stranger. A beginning.</span
+        ><button id="sound" aria-pressed="false">Sound off</button>
+      </header>
+      <section class="stage">
+        <div id="game"></div>
+        <div id="overlay"></div>
+        <div id="hud" hidden></div>
+        <div id="prompt" hidden aria-hidden="true"></div>
+      </section>
+      <section id="toolbar" hidden>
+        <div class="controls">
+          <button id="interact">Interact <kbd>E</kbd></button
+          ><button id="inventory">Satchel <kbd>I</kbd></button
+          ><button id="craft">Craft</button><button id="rest">Rest</button
+          ><button id="save">Save</button><button id="pause">Pause</button
+          ><button id="title">Title</button>
+        </div>
+        <div id="touch" aria-label="Touch controls">
+          <button data-key="UP" aria-label="Move north">↑</button
+          ><button data-key="LEFT" aria-label="Move west">←</button
+          ><button data-key="DOWN" aria-label="Move south">↓</button
+          ><button data-key="RIGHT" aria-label="Move east">→</button
+          ><button data-key="SPACE">Strike</button
+          ><button data-key="SHIFT">Dodge</button>
+        </div>
+      </section>
+      <p id="notice" role="status" aria-live="polite">
+        Same village. Same people. Your own way through.
+      </p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

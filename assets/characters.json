@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "frame": {
+    "width": 16,
+    "height": 24
+  },
+  "note": "Per-character looks consumed by apps/game/src/characters.ts. Colours are [main, shade] pairs; ids match packages/content/data/npcs.json plus the player.",
+  "characters": {
+    "player": {
+      "build": "adult",
+      "skin": [
+        "#e3b384",
+        "#bf875c"
+      ],
+      "hair": [
+        "#5a3a28",
+        "#3d271c"
+      ],
+      "outfit": [
+        "#b65139",
+        "#7d3b34"
+      ],
+      "trim": [
+        "#e4b86d",
+        "#986d45"
+      ],
+      "pants": [
+        "#6e5138",
+        "#4a3626"
+      ],
+      "boots": [
+        "#4a3626",
+        "#2e211a"
+      ],
+      "accent": "#78a9b7",
+      "hairStyle": "short",
+      "headwear": "none",
+      "outfitStyle": "tunic",
+      "sleeves": "long",
+      "mouth": "small",
+      "beard": "none",
+      "brows": true,
+      "deco": [
+        "scarf",
+        "strap",
+        "belt"
+      ],
+      "prop": "none",
+      "workTool": "axe"
+    },
+    "maren": {
+      "build": "broad",
+      "skin": [
+        "#c98b62",
+        "#a2694a"
+      ],
+      "hair": [
+        "#2e2320",
+        "#1c1513"
+      ],
+      "outfit": [
+        "#5b6166",
+        "#41474b"
+      ],
+      "trim": [
+        "#8a5a38",
+        "#5f3d25"
+      ],
+      "pants": [
+        "#4a3f3a",
+        "#332b27"
+      ],
+      "boots": [
+        "#3b2f2a",
+        "#261e1b"
+      ],
+      "accent": "#d26d45",
+      "hairStyle": "tied",
+      "headwear": "headband",
+      "outfitStyle": "apron",
+      "sleeves": "short",
+      "mouth": "flat",
+      "beard": "none",
+      "brows": true,
+      "deco": [],
+      "prop": "hammer",
+      "workTool": "hammer"
+    },
+    "tobin": {
+      "build": "round",
+      "skin": [
+        "#e5bc94",
+        "#c4966c"
+      ],
+      "hair": [
+        "#e8e4da",
+        "#b9b4a8"
+      ],
+      "outfit": [
+        "#d9ccae",
+        "#b3a487"
+      ],
+      "trim": [
+        "#8a6a45",
+        "#664c30"
+      ],
+      "pants": [
+        "#7a6a55",
+        "#5a4d3d"
+      ],
+      "boots": [
+        "#5a4636",
+        "#3b2d22"
+      ],
+      "accent": "#e4b86d",
+      "hairStyle": "bald",
+      "headwear": "none",
+      "outfitStyle": "vest",
+      "sleeves": "long",
+      "mouth": "small",
+      "beard": "moustache",
+      "brows": true,
+      "deco": [
+        "flour"
+      ],
+      "prop": "none",
+      "workTool": "none",
+      "idleMs": 760
+    },
+    "edda": {
+      "build": "adult",
+      "skin": [
+        "#f0cba6",
+        "#d3a47c"
+      ],
+      "hair": [
+        "#6b4a30",
+        "#4a3321"
+      ],
+      "outfit": [
+        "#7d8f9a",
+        "#5b6b76"
+      ],
+      "trim": [
+        "#e4b86d",
+        "#986d45"
+      ],
+      "hat": [
+        "#efe6d0",
+        "#4f5f6b"
+      ],
+      "pants": [
+        "#5b6b76",
+        "#44525c"
+      ],
+      "boots": [
+        "#5a4636",
+        "#3b2d22"
+      ],
+      "accent": "#e4b86d",
+      "hairStyle": "none",
+      "headwear": "veil",
+      "outfitStyle": "robe",
+      "sleeves": "long",
+      "mouth": "small",
+      "beard": "none",
+      "brows": true,
+      "foldedHands": true,
+      "deco": [],
+      "prop": "none",
+      "workTool": "none",
+      "idleMs": 700
+    },
+    "voss": {
+      "build": "broad",
+      "skin": [
+        "#d3a078",
+        "#b07c58"
+      ],
+      "hair": [
+        "#3a2d28",
+        "#241b18"
+      ],
+      "outfit": [
+        "#44667c",
+        "#2f4a5c"
+      ],
+      "trim": [
+        "#8a5a38",
+        "#5f3d25"
+      ],
+      "hat": [
+        "#9aa2a8",
+        "#6b737a"
+      ],
+      "pants": [
+        "#3a4650",
+        "#28323a"
+      ],
+      "boots": [
+        "#2f2623",
+        "#1d1715"
+      ],
+      "accent": "#e4b86d",
+      "hairStyle": "short",
+      "headwear": "cap",
+      "outfitStyle": "tunic",
+      "sleeves": "long",
+      "mouth": "flat",
+      "beard": "moustache",
+      "brows": true,
+      "deco": [
+        "belt",
+        "pauldron",
+        "tabard"
+      ],
+      "prop": "spear",
+      "workTool": "none",
+      "idleMs": 640
+    },
+    "pip": {
+      "build": "child",
+      "skin": [
+        "#f0c49a",
+        "#d49e74"
+      ],
+      "hair": [
+        "#c9803a",
+        "#9b5c24"
+      ],
+      "outfit": [
+        "#6f8a5a",
+        "#4f6a40"
+      ],
+      "trim": [
+        "#8a6a45",
+        "#664c30"
+      ],
+      "pants": [
+        "#6e5138",
+        "#4a3626"
+      ],
+      "boots": [
+        "#5a4636",
+        "#3b2d22"
+      ],
+      "accent": "#d26d45",
+      "hairStyle": "spiky",
+      "headwear": "none",
+      "outfitStyle": "tunic",
+      "sleeves": "short",
+      "mouth": "wide",
+      "beard": "none",
+      "brows": true,
+      "freckles": true,
+      "deco": [
+        "patches",
+        "pouch"
+      ],
+      "prop": "none",
+      "workTool": "none",
+      "idleMs": 300
+    },
+    "wren": {
+      "build": "adult",
+      "skin": [
+        "#c89870",
+        "#a37550"
+      ],
+      "hair": [
+        "#4a3626",
+        "#33251a"
+      ],
+      "outfit": [
+        "#7d5a3a",
+        "#5a3f28"
+      ],
+      "trim": [
+        "#5a3f28",
+        "#3d2a1a"
+      ],
+      "hat": [
+        "#4f6b45",
+        "#37502f"
+      ],
+      "pants": [
+        "#4d4033",
+        "#352c23"
+      ],
+      "boots": [
+        "#3b2f2a",
+        "#261e1b"
+      ],
+      "accent": "#e4b86d",
+      "hairStyle": "short",
+      "headwear": "hood",
+      "outfitStyle": "cloak",
+      "sleeves": "long",
+      "mouth": "flat",
+      "beard": "stubble",
+      "brows": true,
+      "deco": [
+        "quiver",
+        "belt"
+      ],
+      "prop": "none",
+      "workTool": "none"
+    },
+    "alder": {
+      "build": "round",
+      "skin": [
+        "#e4b48c",
+        "#c48d68"
+      ],
+      "hair": [
+        "#a8a8a6",
+        "#7a7a78"
+      ],
+      "outfit": [
+        "#5d3f5a",
+        "#42293f"
+      ],
+      "trim": [
+        "#8a6a45",
+        "#664c30"
+      ],
+      "pants": [
+        "#33283a",
+        "#231b29"
+      ],
+      "boots": [
+        "#241c1d",
+        "#171112"
+      ],
+      "accent": "#e4b86d",
+      "hairStyle": "neat",
+      "headwear": "none",
+      "outfitStyle": "coat",
+      "sleeves": "long",
+      "mouth": "small",
+      "beard": "none",
+      "glasses": true,
+      "brows": true,
+      "deco": [
+        "chain",
+        "collar"
+      ],
+      "prop": "none",
+      "workTool": "none"
+    },
+    "bram": {
+      "build": "adult",
+      "skin": [
+        "#d9a066",
+        "#b57c46"
+      ],
+      "hair": [
+        "#a8481f",
+        "#7a3314"
+      ],
+      "outfit": [
+        "#d09a3c",
+        "#9a6f26"
+      ],
+      "trim": [
+        "#8a4a2a",
+        "#5f311a"
+      ],
+      "hat": [
+        "#3f7a6a",
+        "#2c5a4e"
+      ],
+      "pants": [
+        "#4a5a7a",
+        "#34425c"
+      ],
+      "boots": [
+        "#5a3a28",
+        "#3b261a"
+      ],
+      "accent": "#d26d45",
+      "hairStyle": "short",
+      "headwear": "flop",
+      "outfitStyle": "coat",
+      "sleeves": "long",
+      "mouth": "wide",
+      "beard": "goatee",
+      "brows": true,
+      "deco": [
+        "pack",
+        "pouch",
+        "belt"
+      ],
+      "prop": "none",
+      "workTool": "none"
+    }
+  }
+}
