@@ -10,6 +10,8 @@ import { ANGLES, INTENTS, MOODS } from './schemas.ts';
 import { validate } from './schema.ts';
 import { P4_SCHEMA } from './schemas.ts';
 import { sanitizeTyped } from './sanitize.ts';
+import bankData from '../../content/data/dialogue.json' with { type: 'json' };
+import type { DialogueBank } from '../../content/src/dialogue-bank.ts';
 
 export type Angle = (typeof ANGLES)[number];
 export type Intent = (typeof INTENTS)[number];
@@ -53,7 +55,10 @@ export interface DialogueResult {
   usedPrefetch: boolean;
 }
 
-/** Template lines by angle (placeholder bank; the plan wants 6+ per NPC per angle later, T015). */
+/** Pre-written lines per NPC per angle (packages/content/data/dialogue.json, 6+ each; `pnpm content:lint` enforces that). */
+export const DIALOGUE_BANK = bankData as DialogueBank;
+
+/** Generic lines by angle, used only for an NPC or angle the bank does not cover (a custom cast). */
 const TEMPLATES: Record<Angle, string[]> = {
   ask: ['{name} considers that for a moment. "I will tell you what I can."', '"That is a fair question," {name} says, choosing the words.', '{name} looks at you. "Ask it plainly, and I will answer plainly."'],
   deflect: ['"Not now," {name} says, and turns the talk elsewhere.', '{name} shrugs. "Does it matter? There is work to do."', '"You would be better off asking someone else," {name} says.'],
@@ -68,7 +73,8 @@ const TEMPLATES: Record<Angle, string[]> = {
 export function fallbackDialogue(ctx: Pick<DialogueContext, 'content' | 'npcId' | 'angle' | 'seed'>): DialogueOutput {
   const card = ctx.content.npcs[ctx.npcId]!;
   const rng = new Rng(hashSeed(ctx.seed, 'fallback_dialogue', ctx.npcId, ctx.angle));
-  const line = rng.pick(TEMPLATES[ctx.angle]).replace('{name}', card.name);
+  const banked = DIALOGUE_BANK[ctx.npcId]?.[ctx.angle];
+  const line = banked && banked.length > 0 ? `${card.name} says, "${rng.pick(banked)}"` : rng.pick(TEMPLATES[ctx.angle]).replace('{name}', card.name);
   const tic = card.tics && rng.chance(0.5) ? ` ${card.name} ${rng.pick(card.tics)}.` : '';
   return { lines: [(line + tic).slice(0, 400)], mood: 'calm', memory_candidate: null, trust_delta: 0, reveals_clue_id: null, offers_action_id: null };
 }

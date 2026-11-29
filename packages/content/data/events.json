@@ -448,5 +448,541 @@
       "village.hope -1",
       "flag.set exodus_begun"
     ]
+  },
+  "well_tampering_signs": {
+    "id": "well_tampering_signs",
+    "tags": [
+      "mystery",
+      "crisis_poisoned_well"
+    ],
+    "requirements": {
+      "minDay": 2
+    },
+    "slots": {
+      "finder": {
+        "roles": [
+          "truth_seer",
+          "guide",
+          "keeper",
+          "hero"
+        ]
+      },
+      "suspect": {
+        "roles": [
+          "traitor",
+          "swindler",
+          "impostor",
+          "cult_leader"
+        ]
+      }
+    },
+    "beats": [
+      "{finder} found fresh scuffs around the well cover.",
+      "{finder} says {suspect} was the last one seen near it."
+    ],
+    "effects": [
+      "village.fear +1",
+      "npc[suspect].trust -1",
+      "plant clue oily_flask"
+    ],
+    "cooldownDays": 3
+  },
+  "sickness_spreads": {
+    "id": "sickness_spreads",
+    "tags": [
+      "crisis_poisoned_well",
+      "relief",
+      "setup"
+    ],
+    "requirements": {
+      "minDay": 3
+    },
+    "slots": {
+      "healer": {
+        "roles": [
+          "saint",
+          "griever",
+          "hero",
+          "protector"
+        ]
+      }
+    },
+    "beats": [
+      "Three more households are down with the fever, and {healer} has run out of clean cloth.",
+      "{healer} asks the village to boil every drop before drinking."
+    ],
+    "effects": [
+      "village.fear +1",
+      "village.hope -0.5",
+      "npc[healer].trust +1"
+    ],
+    "cooldownDays": 4
+  },
+  "herb_trade": {
+    "id": "herb_trade",
+    "tags": [
+      "trade",
+      "crisis_poisoned_well",
+      "crisis_hoarded_stores"
+    ],
+    "requirements": {
+      "minDay": 2
+    },
+    "slots": {
+      "seller": {
+        "roles": [
+          "ally_trader",
+          "smuggler",
+          "swindler"
+        ]
+      },
+      "buyer": {
+        "roles": [
+          "saint",
+          "griever",
+          "victim"
+        ]
+      }
+    },
+    "beats": [
+      "{seller} offers {buyer} a bundle of bitter herbs at a price that makes {buyer} flinch.",
+      "{buyer} pays, but wonders where the herbs came from."
+    ],
+    "effects": [
+      "village.trust -0.5",
+      "npc[seller].trust -1",
+      "plant clue missing_herbs"
+    ],
+    "cooldownDays": 3
+  },
+  "vigil_grows": {
+    "id": "vigil_grows",
+    "tags": [
+      "belief",
+      "crisis_chapel_cult"
+    ],
+    "requirements": {
+      "minDay": 3,
+      "phase": [
+        "evening",
+        "night"
+      ]
+    },
+    "slots": {
+      "leader": {
+        "roles": [
+          "cult_leader",
+          "saint",
+          "tyrant",
+          "keeper"
+        ]
+      },
+      "doubter": {
+        "roles": [
+          "truth_seer",
+          "coward",
+          "rival"
+        ]
+      }
+    },
+    "beats": [
+      "More candles burn in the chapel tonight than anyone has counted before.",
+      "{doubter} slips out early and says {leader}'s voice was not quite {leader}'s own."
+    ],
+    "effects": [
+      "village.unity -0.5",
+      "village.fear +0.5",
+      "npc[leader].trust -1",
+      "plant clue candle_wax"
+    ],
+    "cooldownDays": 3
+  },
+  "chalk_marks_found": {
+    "id": "chalk_marks_found",
+    "tags": [
+      "mystery",
+      "crisis_chapel_cult",
+      "crisis_winter_raiders"
+    ],
+    "slots": {
+      "finder": {
+        "roles": [
+          "truth_seer",
+          "guide",
+          "hero",
+          "friend"
+        ]
+      }
+    },
+    "beats": [
+      "{finder} notices chalk marks on the stones around the village, repeated in the same pattern.",
+      "By morning half of them have been rubbed out."
+    ],
+    "effects": [
+      "village.fear +0.5",
+      "plant clue chalk_marks"
+    ],
+    "cooldownDays": 3
+  },
+  "confession_overheard": {
+    "id": "confession_overheard",
+    "tags": [
+      "mystery",
+      "crisis_chapel_cult",
+      "crisis_poisoned_well"
+    ],
+    "requirements": {
+      "minDay": 3
+    },
+    "slots": {
+      "confessor": {
+        "roles": [
+          "victim",
+          "coward",
+          "liar",
+          "keeper"
+        ]
+      },
+      "listener": {
+        "roles": [
+          "saint",
+          "griever",
+          "truth_seer"
+        ]
+      }
+    },
+    "beats": [
+      "{confessor} speaks low to {listener} in the chapel, and stops when a board creaks.",
+      "{listener} says only that {confessor} is carrying something heavy."
+    ],
+    "effects": [
+      "npc[confessor].trust -1",
+      "npc[listener].trust +1",
+      "plant clue scratched_register"
+    ],
+    "cooldownDays": 4
+  },
+  "grain_count_short": {
+    "id": "grain_count_short",
+    "tags": [
+      "crime",
+      "crisis_hoarded_stores",
+      "setup"
+    ],
+    "requirements": {
+      "minDay": 2
+    },
+    "slots": {
+      "counter": {
+        "roles": [
+          "weary_leader",
+          "keeper",
+          "protector",
+          "hero"
+        ]
+      },
+      "skimmer": {
+        "roles": [
+          "hoarder",
+          "thief",
+          "swindler",
+          "smuggler"
+        ]
+      }
+    },
+    "beats": [
+      "{counter} counts the winter grain twice and gets two different answers.",
+      "{counter} suspects {skimmer} but has nothing to show for it."
+    ],
+    "effects": [
+      "village.hunger +1",
+      "village.trust -1",
+      "npc[skimmer].trust -1",
+      "plant clue ledger_gap"
+    ],
+    "cooldownDays": 4
+  },
+  "ration_dispute": {
+    "id": "ration_dispute",
+    "tags": [
+      "conflict",
+      "crisis_hoarded_stores",
+      "crisis_winter_raiders"
+    ],
+    "requirements": {
+      "minDay": 2
+    },
+    "slots": {
+      "claimant": {
+        "roles": [
+          "victim",
+          "friend",
+          "rival",
+          "hope"
+        ]
+      },
+      "enforcer": {
+        "roles": [
+          "tyrant",
+          "weary_leader",
+          "hero",
+          "protector"
+        ]
+      }
+    },
+    "beats": [
+      "{claimant} says the shares were weighed unfairly at the meeting hall.",
+      "{enforcer} answers that the rule stands, and the room goes quiet."
+    ],
+    "effects": [
+      "village.unity -1",
+      "npc[enforcer].trust -1",
+      "npc[claimant].trust +1"
+    ],
+    "cooldownDays": 4
+  },
+  "gate_left_open": {
+    "id": "gate_left_open",
+    "tags": [
+      "crime",
+      "crisis_winter_raiders",
+      "night"
+    ],
+    "requirements": {
+      "minDay": 2,
+      "phase": [
+        "night"
+      ]
+    },
+    "slots": {
+      "watcher": {
+        "roles": [
+          "coward",
+          "hero",
+          "tyrant",
+          "weary_leader",
+          "guide"
+        ]
+      },
+      "slipper": {
+        "roles": [
+          "leaver",
+          "traitor",
+          "spy",
+          "smuggler"
+        ]
+      }
+    },
+    "beats": [
+      "{watcher} finds the gate unbarred in the small hours.",
+      "The only fresh footprints lead back toward {slipper}'s door."
+    ],
+    "effects": [
+      "village.fear +1",
+      "npc[slipper].trust -1",
+      "plant clue open_latch"
+    ],
+    "cooldownDays": 3
+  },
+  "signal_in_the_trees": {
+    "id": "signal_in_the_trees",
+    "tags": [
+      "mystery",
+      "crisis_winter_raiders",
+      "crisis_poisoned_well"
+    ],
+    "requirements": {
+      "minDay": 3,
+      "phase": [
+        "evening",
+        "night"
+      ]
+    },
+    "slots": {
+      "observer": {
+        "roles": [
+          "guide",
+          "spy",
+          "truth_seer",
+          "hero"
+        ]
+      }
+    },
+    "beats": [
+      "{observer} sees a shuttered lantern flash twice at the forest edge, then go dark.",
+      "No one else saw it, and {observer} is not sure anyone would believe it."
+    ],
+    "effects": [
+      "village.fear +1",
+      "plant clue signal_lantern"
+    ],
+    "cooldownDays": 4
+  },
+  "raider_scout_caught": {
+    "id": "raider_scout_caught",
+    "tags": [
+      "conflict",
+      "crisis_winter_raiders",
+      "confrontation"
+    ],
+    "requirements": {
+      "minDay": 3
+    },
+    "slots": {
+      "captor": {
+        "roles": [
+          "hero",
+          "tyrant",
+          "protector"
+        ]
+      },
+      "scout": {
+        "roles": [
+          "spy",
+          "leaver",
+          "impostor",
+          "smuggler"
+        ]
+      }
+    },
+    "beats": [
+      "{captor} drags {scout} in from the treeline with a pack full of maps.",
+      "{scout} swears it was all a misunderstanding."
+    ],
+    "effects": [
+      "village.fear +0.5",
+      "village.unity -0.5",
+      "npc[scout].trust -2",
+      "npc[captor].trust +1",
+      "plant clue boot_prints"
+    ],
+    "cooldownDays": 5
+  },
+  "harvest_help": {
+    "id": "harvest_help",
+    "tags": [
+      "kindness",
+      "relief",
+      "crisis_poisoned_well",
+      "crisis_chapel_cult",
+      "crisis_hoarded_stores",
+      "crisis_winter_raiders"
+    ],
+    "requirements": {
+      "phase": [
+        "morning",
+        "day"
+      ]
+    },
+    "slots": {
+      "helper": {
+        "roles": [
+          "friend",
+          "hero",
+          "protector",
+          "hope"
+        ]
+      },
+      "neighbour": {
+        "roles": [
+          "victim",
+          "griever",
+          "weary_leader",
+          "keeper"
+        ]
+      }
+    },
+    "beats": [
+      "{helper} spends the morning bringing in {neighbour}'s late harvest.",
+      "{neighbour} presses a handful of berries on {helper} and will not hear thanks."
+    ],
+    "effects": [
+      "village.hunger -0.5",
+      "village.unity +1",
+      "npc[helper].trust +1",
+      "give item berries 2"
+    ],
+    "cooldownDays": 2
+  },
+  "old_story_told": {
+    "id": "old_story_told",
+    "tags": [
+      "kindness",
+      "crisis_poisoned_well",
+      "crisis_chapel_cult",
+      "crisis_hoarded_stores",
+      "crisis_winter_raiders"
+    ],
+    "requirements": {
+      "phase": [
+        "evening"
+      ]
+    },
+    "slots": {
+      "storyteller": {
+        "roles": [
+          "keeper",
+          "griever",
+          "weary_leader",
+          "truth_seer"
+        ]
+      },
+      "listener": {
+        "roles": [
+          "hope",
+          "friend",
+          "victim",
+          "coward"
+        ]
+      }
+    },
+    "beats": [
+      "{storyteller} tells the old story of the first winter, the one with the missing ending.",
+      "{listener} listens longer than anyone and asks what the ending was supposed to be."
+    ],
+    "effects": [
+      "village.hope +0.5",
+      "village.unity +0.5",
+      "npc[listener].trust +1",
+      "plant clue widows_word"
+    ],
+    "cooldownDays": 3
+  },
+  "forest_hunt": {
+    "id": "forest_hunt",
+    "tags": [
+      "relief",
+      "crisis_poisoned_well",
+      "crisis_chapel_cult",
+      "crisis_hoarded_stores",
+      "crisis_winter_raiders"
+    ],
+    "requirements": {
+      "phase": [
+        "morning",
+        "day"
+      ]
+    },
+    "slots": {
+      "hunter": {
+        "roles": [
+          "guide",
+          "hero",
+          "leaver",
+          "protector"
+        ]
+      }
+    },
+    "beats": [
+      "{hunter} comes back from the forest edge before noon with game across both shoulders.",
+      "The smell of cooking reaches the gate by the time the bell rings."
+    ],
+    "effects": [
+      "village.hunger -1",
+      "village.hope +0.5",
+      "npc[hunter].trust +1",
+      "give item raw_meat 2"
+    ],
+    "cooldownDays": 3
   }
 }

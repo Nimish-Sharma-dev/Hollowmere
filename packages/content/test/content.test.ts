@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadContent, lintContent, coverage, formatCoverage } from '../src/index.ts';
+import { loadContent, loadDialogueBank, lintContent, lintLoreData, lintDialogueBank, coverage, formatCoverage, LORE_SECRETS, LORE_CLUES, LORE_TWISTS, LORE_TARGETS, DIALOGUE_ANGLES, MIN_LINES_PER_ANGLE } from '../src/index.ts';
+import { ANGLES as DIRECTOR_ANGLES } from '../../director/src/schemas.ts';
 import { makeContent } from '../../engine/test/fixtures/content.ts';
 import { createGame, advance } from '../../engine/src/index.ts';
 
@@ -130,4 +131,64 @@ test('loader reports missing and malformed files clearly', () => {
   writeFileSync(join(dir, 'items.json'), '[]');
   assert.throws(() => loadContent(dir), /items\.json must be an object/);
   assert.throws(() => loadContent(join(dir, 'nope')), /missing items\.json/);
+});
+
+/* ───────────── story library data (secrets, clues, twists) ───────────── */
+
+test('the library meets the plan: 30 events, 20 secrets, 40 clues, 4 twists', () => {
+  const c = loadContent(DATA);
+  assert.ok(Object.keys(c.events).length >= 30, `events: ${Object.keys(c.events).length}`);
+  assert.ok(LORE_SECRETS.length >= LORE_TARGETS.secrets);
+  assert.ok(LORE_CLUES.length >= LORE_TARGETS.clues);
+  assert.ok(LORE_TWISTS.length >= LORE_TARGETS.twists);
+});
+
+test('lore data lints clean against the real cast and locations (no errors, no unused clues)', () => {
+  const c = loadContent(DATA);
+  assert.deepEqual(lintLoreData(c).map((i) => `${i.level} ${i.where}: ${i.message}`), []);
+});
+
+test('lore lint catches a secret with one clue, a clue in one place and a library below target', () => {
+  const c = loadContent(DATA);
+  const bad = {
+    secrets: [{ id: 'lonely', crisisIds: [], holderRoles: ['liar'], truth: 'x', clueIds: ['only_clue'] }],
+    clues: [{ id: 'only_clue', locationIds: ['well'], text: 'a clue' }],
+    twists: [],
+  };
+  const msgs = lintLoreData(c, bad).filter((i) => i.level === 'error').map((i) => i.message);
+  assert.ok(msgs.some((m) => m.includes('at least 2 clues')));
+  assert.ok(msgs.some((m) => m.includes('at least 2 possible locations')));
+  assert.ok(msgs.some((m) => m.includes('the plan needs at least')));
+});
+
+/* ───────────── fallback dialogue bank ───────────── */
+
+test('every NPC has at least 6 distinct lines for every angle (plan rule), and the lint passes', () => {
+  const c = loadContent(DATA);
+  const bank = loadDialogueBank(DATA);
+  const ids = Object.keys(c.npcs);
+  assert.deepEqual(lintDialogueBank(bank, ids), []);
+  for (const id of ids) for (const a of DIALOGUE_ANGLES) assert.ok(new Set(bank[id]![a]).size >= MIN_LINES_PER_ANGLE, `${id}/${a}`);
+});
+
+test('the dialogue lint fails when a line is dropped, duplicated, left with a placeholder, or an NPC is missing', () => {
+  const c = loadContent(DATA);
+  const ids = Object.keys(c.npcs);
+  const clone = () => JSON.parse(JSON.stringify(loadDialogueBank(DATA)));
+  const short = clone();
+  short.maren.warn = short.maren.warn.slice(0, 5);
+  assert.ok(lintDialogueBank(short, ids).some((i) => i.where === 'dialogue maren/warn' && i.message.includes('needs at least 6')));
+  const dup = clone();
+  dup.pip.ask[1] = dup.pip.ask[0];
+  assert.ok(lintDialogueBank(dup, ids).some((i) => i.message.includes('duplicate')));
+  const hole = clone();
+  hole.wren.test[0] = 'Show me the {thing}.';
+  assert.ok(lintDialogueBank(hole, ids).some((i) => i.message.includes('placeholder')));
+  const gone = clone();
+  delete gone.bram;
+  assert.ok(lintDialogueBank(gone, ids).some((i) => i.where === 'dialogue bram'));
+});
+
+test('the content package and the Director agree on the list of angles', () => {
+  assert.deepEqual([...DIALOGUE_ANGLES], [...DIRECTOR_ANGLES]);
 });

@@ -27,7 +27,7 @@ test('lore lint catches broken libraries', () => {
   l.crises['poisoned_well']!.eventTag = 'crisis_nothing';
   l.kits['forager']!.items.push({ item: 'unobtainium', qty: 1 });
   delete l.roleMotives['friend'];
-  l.secrets['night_rites']!.crisisIds = ['nonexistent_crisis'];
+  for (const s of Object.values(l.secrets)) if (s.crisisIds.includes('chapel_cult')) s.crisisIds = ['nonexistent_crisis'];
   const e = lintLore(l, content).join('\n');
   for (const needle of ['secret grain_cellar: needs at least 2 clues', 'unknown location atlantis', 'crisis poisoned_well: only 0 event(s)', 'kit forager: unknown item unobtainium', 'role friend: no hidden motive', 'unknown crisis nonexistent_crisis', 'no secret fits antagonist role']) assert.ok(e.includes(needle), needle);
 });
