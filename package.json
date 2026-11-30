@@ -14,6 +14,7 @@
     "content:lint": "node packages/content/scripts/lint.ts",
     "gen:prompts": "node packages/director/scripts/gen-prompts.ts",
     "build:edge": "node packages/director/scripts/build-edge.ts",
+    "m7:baseline": "pnpm verify && node packages/director/scripts/sim.ts 500 3 --trace",
     "director:sim": "node packages/director/scripts/sim.ts",
     "cost": "node packages/director/scripts/cost.ts",
     "llm:smoke": "node packages/director/scripts/llm-smoke.ts",

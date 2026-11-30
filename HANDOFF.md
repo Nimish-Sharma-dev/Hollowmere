@@ -2,6 +2,8 @@
 
 Use Node 22.18 or later and pnpm. From the repository root, run `pnpm install --frozen-lockfile`, then `pnpm dev`. Open the local URL printed by Vite. Begin at the campfire for a story with a crisis clock and Director decisions. Explore starts a sandbox village.
 
+M7 contributors can start with the [M7 integration guide](docs/M7_HANDOFF.md).
+
 ## Verification
 
 - `pnpm verify` runs the package and client suites, content and asset validation, map compilation, production build, client boundary check, formatting and the stance, rumor and ending simulations.

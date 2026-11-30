@@ -1,0 +1,38 @@
+name: M7 integration baseline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm m7:baseline
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Preserve the simulation trace and browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m7-integration
+          path: |
+            artifacts/director-runs.ndjson
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
