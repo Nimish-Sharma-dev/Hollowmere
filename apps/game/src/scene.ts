@@ -21,16 +21,21 @@ import type { Dir, PlayerTool } from "./actors.ts";
 import { NODE_ICON, findTarget, npcPoints } from "./interaction.ts";
 import type { Target } from "./interaction.ts";
 import { npcActivity } from "./dialogue.ts";
+import { displayKeyLabel, normalizeKeyToken } from "./settings.ts";
+import type { UserSettings } from "./settings.ts";
 
 export interface SceneHost {
   session: Session | null;
   paused: boolean;
+  capturingKey: boolean;
+  settings: UserSettings;
   combat: CombatState | null;
   touch: Set<string>;
   interact(): void;
   refresh(): void;
   togglePause(): void;
   inventory(): void;
+  journal(): void;
   worldTick(): void;
   announce(message: string): void;
   /** villager whose conversation panel is open (they face you and move their mouth) */
@@ -58,12 +63,15 @@ export class VillageScene extends Phaser.Scene {
   private fx!: Phaser.GameObjects.Graphics;
   private floaters!: Phaser.GameObjects.Container;
   private marker!: Phaser.GameObjects.Container;
+  private markerText!: Phaser.GameObjects.Text;
   private lastPrompt = "";
   private campActors: Actor[] = [];
   private campFire!: Phaser.GameObjects.Image;
   private fighter!: Actor;
   private fightLayer!: Phaser.GameObjects.Container;
   private keys: Record<string, Phaser.Input.Keyboard.Key> = {};
+  private pressedTokens = new Set<string>();
+  private lastPlayerSheet = "";
   private tickElapsed = 0;
   private combatElapsed = 0;
   private lastSession: Session | null = null;
@@ -162,15 +170,16 @@ export class VillageScene extends Phaser.Scene {
       );
     for (const icon of this.icons.values()) this.floaters.add(icon);
     this.marker = this.add.container().setDepth(6).setVisible(false);
+    this.markerText = this.add
+      .text(0, 0, displayKeyLabel(this.host.settings.bindings.interact), {
+        fontFamily: "monospace",
+        fontSize: "8px",
+        color: "#f5d88b",
+      })
+      .setOrigin(0.5);
     this.marker.add([
-      this.add.rectangle(0, 0, 13, 11, 0x142d32).setStrokeStyle(1, 0xf5d88b),
-      this.add
-        .text(0, 0, "E", {
-          fontFamily: "monospace",
-          fontSize: "8px",
-          color: "#f5d88b",
-        })
-        .setOrigin(0.5),
+      this.add.rectangle(0, 0, 15, 11, 0x142d32).setStrokeStyle(1, 0xf5d88b),
+      this.markerText,
     ]);
     this.host.swing = (tool, ms = 460) => {
       this.swingTool = tool;
@@ -236,19 +245,33 @@ export class VillageScene extends Phaser.Scene {
     this.weather = this.add.graphics().setScrollFactor(0).setDepth(31);
     if (this.input.keyboard) {
       this.keys = this.input.keyboard.addKeys(
-        "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,ESC,SPACE,SHIFT",
+        "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,I,J,ESC,SPACE,SHIFT",
         true,
       ) as typeof this.keys;
-      this.input.keyboard.on("keydown-E", () => {
-        if (!this.host.paused) this.host.interact();
+      this.input.keyboard.on("keydown", (event: KeyboardEvent) => {
+        if (this.host.capturingKey) return;
+        const token =
+          normalizeKeyToken(event.code) ?? normalizeKeyToken(event.key);
+        if (!token) return;
+        this.pressedTokens.add(token);
+        const typing = ["INPUT", "TEXTAREA"].includes(
+          document.activeElement?.tagName ?? "",
+        );
+        if (typing) return;
+        const b = this.host.settings.bindings;
+        if (token === b.interact && !this.host.paused) this.host.interact();
+        else if (token === b.inventory) this.host.inventory();
+        else if (token === b.journal) this.host.journal();
+        else if (token === b.pause) this.host.togglePause();
       });
-      this.input.keyboard.on("keydown-I", () => {
-        if (
-          !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "")
-        )
-          this.host.inventory();
+      this.input.keyboard.on("keyup", (event: KeyboardEvent) => {
+        const token =
+          normalizeKeyToken(event.code) ?? normalizeKeyToken(event.key);
+        if (token) this.pressedTokens.delete(token);
       });
-      this.input.keyboard.on("keydown-ESC", () => this.host.togglePause());
+      window.addEventListener("blur", () => {
+        this.pressedTokens.clear();
+      });
     }
     this.cameras.main.setRoundPixels(true);
     this.game.canvas.setAttribute(
@@ -259,23 +282,32 @@ export class VillageScene extends Phaser.Scene {
   }
   /** Floating markers: each collectable hovers, glows and twinkles; it leaps when you are in reach. */
   private animateCollectables(time: number, s: Session) {
+    const reduce = this.host.settings.reducedMotion;
     NODES.forEach((n, i) => {
       const icon = this.icons.get(n.id)!;
       const live = s.state.nodes[n.id]!.usesLeft > 0;
       icon.setVisible(live);
       if (!live) return;
       const near = distance(s.position, n) < 1.8;
-      const bob = Math.round(
-        Math.sin(time / (near ? 220 : 380) + i * 1.7) * (near ? 3 : 2),
-      );
+      const bob = reduce
+        ? 0
+        : Math.round(
+            Math.sin(time / (near ? 220 : 380) + i * 1.7) * (near ? 3 : 2),
+          );
       const x = n.x * 16,
         y = n.y * 16 - 21 + bob;
       icon.setPosition(x, y);
-      const pulse = 0.5 + 0.5 * Math.sin(time / 500 + i);
+      const pulse = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(time / 500 + i);
       this.fx.fillStyle(0xf5d88b, (near ? 0.38 : 0.16) + pulse * 0.1);
       this.fx.fillEllipse(x, y + 1, near ? 20 : 16, near ? 15 : 12);
+      // non-color shape cue for iron veins so ore is distinct from stone without colour
+      if (n.def === "iron_vein") {
+        this.fx.fillStyle(0xf5d88b, 1);
+        this.fx.fillRect(n.x * 16 - 3, n.y * 16 - 6, 2, 2);
+        this.fx.fillRect(n.x * 16 + 2, n.y * 16 - 4, 2, 2);
+      }
       // a small twinkle every few seconds
-      if ((time / 1000 + i * 0.37) % 2.6 < 0.3) {
+      if (!reduce && (time / 1000 + i * 0.37) % 2.6 < 0.3) {
         const k = i % 2 ? 7 : -7;
         this.fx.fillStyle(0xfff4d0, 1);
         this.fx.fillRect(x + k - 1, y - 5, 3, 1);
@@ -312,13 +344,16 @@ export class VillageScene extends Phaser.Scene {
       x = LOCATIONS.forest_edge!.x * 16;
       y = LOCATIONS.forest_edge!.y * 16 - 20;
     }
-    this.marker.setPosition(
-      Math.round(x),
-      Math.round(y + Math.sin(time / 260) * 1.5),
-    );
+    const keyBadge = displayKeyLabel(this.host.settings.bindings.interact);
+    if (this.markerText.text !== keyBadge) this.markerText.setText(keyBadge);
+    const bob = this.host.settings.reducedMotion
+      ? 0
+      : Math.sin(time / 260) * 1.5;
+    this.marker.setPosition(Math.round(x), Math.round(y + bob));
     this.marker.setVisible(true);
   }
   override update(time: number, delta: number) {
+    const perfStart = performance.now();
     const h = this.host,
       s = h.session;
     // Let Phaser prevent scrolling after it has received the event. A separate
@@ -332,7 +367,7 @@ export class VillageScene extends Phaser.Scene {
     this.floaters.setVisible(!!s);
     this.fx.setVisible(!!s);
     this.structuresLayer.setVisible(!!s);
-    this.combatLayer.removeAll(true);
+    if (this.combatLayer.length > 0) this.combatLayer.removeAll(true);
     this.fightLayer.setVisible(false);
     this.weather.clear();
     this.fx.clear();
@@ -372,12 +407,22 @@ export class VillageScene extends Phaser.Scene {
       this.structuresLayer.removeAll(true);
       for (const m of s.journey.monuments) {
         const p = LOCATIONS[m.location];
-        if (p)
+        if (p) {
           this.structuresLayer.add(
             this.add
               .image(p.x * 16 + 5, p.y * 16 + 5, "stone_outcrop")
               .setTint(0xc5aa79),
           );
+          this.structuresLayer.add(
+            this.add
+              .text(p.x * 16 + 5, p.y * 16 - 4, "✦", {
+                fontFamily: "monospace",
+                fontSize: "8px",
+                color: "#f5d88b",
+              })
+              .setOrigin(0.5),
+          );
+        }
       }
       for (const building of s.state.structures) {
         const p = s.builtAt[building.id];
@@ -391,10 +436,14 @@ export class VillageScene extends Phaser.Scene {
         );
       }
     }
+    const b = h.settings.bindings;
     const down = (...keys: string[]) =>
-      keys.some((k) => this.keys[k]?.isDown || h.touch.has(k));
-    let dx = Number(down("D", "RIGHT")) - Number(down("A", "LEFT")),
-      dy = Number(down("S", "DOWN")) - Number(down("W", "UP"));
+      keys.some(
+        (k) =>
+          this.keys[k]?.isDown || this.pressedTokens.has(k) || h.touch.has(k),
+      );
+    let dx = Number(down(b.right, "RIGHT")) - Number(down(b.left, "LEFT")),
+      dy = Number(down(b.down, "DOWN")) - Number(down(b.up, "UP"));
     if (!h.paused && s.state.player.alive) {
       if (h.combat) {
         this.combatElapsed += Math.min(delta, 100);
@@ -402,8 +451,8 @@ export class VillageScene extends Phaser.Scene {
           this.combatElapsed -= 50;
           stepCombat(h.combat, content, {
             move: { x: dx, y: dy },
-            attack: down("SPACE"),
-            dodge: down("SHIFT"),
+            attack: down(b.strike, "SPACE"),
+            dodge: down(b.dodge, "SHIFT"),
           });
           if (h.combat.over !== "ongoing") {
             const outcome = h.combat.over;
@@ -444,7 +493,11 @@ export class VillageScene extends Phaser.Scene {
             ? "up"
             : "down";
     const swinging = time < this.swingUntil;
-    this.player.useSheet(playerSheet(swinging ? this.swingTool : "axe"));
+    const nextSheet = playerSheet(swinging ? this.swingTool : "axe");
+    if (nextSheet !== this.lastPlayerSheet) {
+      this.player.useSheet(nextSheet);
+      this.lastPlayerSheet = nextSheet;
+    }
     const feetX = s.position.x * 16,
       feetY = s.position.y * 16 + 7;
     this.player.setPosition(feetX, feetY);
@@ -579,7 +632,7 @@ export class VillageScene extends Phaser.Scene {
       this.fighter.update(time, {
         dir: fdir,
         moving: !!(dx || dy),
-        working: down("SPACE"),
+        working: down(b.strike, "SPACE"),
       });
       for (const w of foes) {
         const wolf = this.add.image(
@@ -591,11 +644,16 @@ export class VillageScene extends Phaser.Scene {
         this.combatLayer.add(wolf);
       }
       this.combatLayer.add(
-        this.add.text(12, 225, "Move • SPACE strike • SHIFT dodge", {
-          fontFamily: "monospace",
-          fontSize: "10px",
-          color: "#d8c79a",
-        }),
+        this.add.text(
+          12,
+          225,
+          `Move • ${displayKeyLabel(b.strike)} strike • ${displayKeyLabel(b.dodge)} dodge`,
+          {
+            fontFamily: "monospace",
+            fontSize: "10px",
+            color: "#d8c79a",
+          },
+        ),
       );
     }
     // This attribute contains only a public interaction hint, never private bible fields.
@@ -604,5 +662,24 @@ export class VillageScene extends Phaser.Scene {
     );
     if (this.game.canvas.dataset.nearby !== (nearest?.id ?? ""))
       this.game.canvas.dataset.nearby = nearest?.id ?? "";
+    const perfMs = performance.now() - perfStart;
+    const perfWin = window as unknown as {
+      __hollowmerePerf?: {
+        frames: number;
+        totalMs: number;
+        maxMs: number;
+        lastMs: number;
+      };
+    };
+    const rec = (perfWin.__hollowmerePerf ??= {
+      frames: 0,
+      totalMs: 0,
+      maxMs: 0,
+      lastMs: 0,
+    });
+    rec.frames++;
+    rec.totalMs += perfMs;
+    rec.lastMs = perfMs;
+    if (perfMs > rec.maxMs) rec.maxMs = perfMs;
   }
 }

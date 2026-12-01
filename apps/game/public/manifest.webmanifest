@@ -1,0 +1,25 @@
+{
+  "name": "Hollowmere",
+  "short_name": "Hollowmere",
+  "description": "A 2D pixel survival RPG where a Story Director reshapes the winter village every run.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#142d32",
+  "theme_color": "#142d32",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

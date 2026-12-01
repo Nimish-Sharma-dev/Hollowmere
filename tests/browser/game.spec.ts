@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { findTarget } from "../../apps/game/src/interaction.ts";
 import { LOCATIONS } from "../../apps/game/src/world.ts";
 import { test, expect } from "@playwright/test";
@@ -482,4 +482,121 @@ test("NPC conversation uses the proxy and rejects an early clue", async ({
   expect(
     saved.journey.quotes.map((q: { quote: string }) => q.quote),
   ).not.toContain("A forbidden reveal.");
+});
+
+test("T037: accessibility settings, input remapping, non-color HUD cues and performance budgets", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const bootStart = Date.now();
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Hollowmere", exact: true }),
+  ).toBeVisible();
+  const bootMs = Date.now() - bootStart;
+
+  // Verify PWA manifest and icon assets are reachable
+  const manifestRes = await page.request.get("/manifest.webmanifest");
+  expect(manifestRes.status()).toBe(200);
+  const manifestJson = await manifestRes.json();
+  expect(manifestJson.name).toBe("Hollowmere");
+
+  // Configure accessibility settings: XL text, High Contrast, Reduce Motion, and remap Interact -> F
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "XL", exact: true }).click();
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.textSize),
+  ).toBe("xlarge");
+  await page
+    .locator(".setting-row")
+    .filter({ hasText: "High contrast" })
+    .getByRole("button")
+    .click();
+  await page
+    .locator(".setting-row")
+    .filter({ hasText: "Reduce motion" })
+    .getByRole("button")
+    .click();
+  await page.getByRole("button", { name: /Remap Interact/ }).click();
+  await page.keyboard.press("KeyF");
+  await expect(page.getByRole("status")).toContainText("Interact bound to F");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+
+  // Seed a save with critical health and low hunger to verify non-color HUD cues
+  const session = newSession(content, null, 9);
+  session.state.player.stats.health = 18;
+  session.state.player.stats.hunger = 35;
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(session),
+  );
+  await page.reload();
+  expect(
+    await page.evaluate(() => ({
+      textSize: document.documentElement.dataset.textSize,
+      highContrast: document.documentElement.dataset.highContrast,
+      reducedMotion: document.documentElement.dataset.reducedMotion,
+    })),
+  ).toEqual({
+    textSize: "xlarge",
+    highContrast: "true",
+    reducedMotion: "true",
+  });
+
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await expect(page.locator("#hud .stat--crit")).toContainText("CRIT");
+  await expect(page.locator("#hud .stat--low")).toContainText("LOW");
+  await expect(page.locator("#interact kbd")).toHaveText("F");
+
+  // Move left to berry bush, verify prompt shows remapped key F, and gather with F
+  await page.keyboard.down("ArrowLeft");
+  await page.waitForTimeout(260);
+  await page.keyboard.up("ArrowLeft");
+  await expect(page.locator("#prompt")).toContainText("F ·");
+  await page.keyboard.press("KeyF");
+  await expect(page.getByRole("status")).toContainText("Gathered");
+
+  // Verify no horizontal overflow even at XL text size
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+
+  // Measure frame update performance during active movement
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(1000);
+  await page.keyboard.up("ArrowRight");
+  const perf = await page.evaluate(() => {
+    const w = window as unknown as {
+      __hollowmerePerf?: {
+        frames: number;
+        totalMs: number;
+        maxMs: number;
+        lastMs: number;
+      };
+    };
+    const p = w.__hollowmerePerf ?? {
+      frames: 0,
+      totalMs: 0,
+      maxMs: 0,
+      lastMs: 0,
+    };
+    return {
+      ...p,
+      avgMs: p.frames > 0 ? Number((p.totalMs / p.frames).toFixed(3)) : 0,
+      domNodes: document.querySelectorAll("*").length,
+    };
+  });
+  expect(bootMs).toBeLessThan(5000);
+  expect(perf.frames).toBeGreaterThan(10);
+  expect(perf.avgMs).toBeLessThan(12);
+  expect(perf.domNodes).toBeLessThan(400);
+  await mkdir("artifacts", { recursive: true });
+  await writeFile(
+    `artifacts/perf-${info.project.name}.json`,
+    JSON.stringify({ project: info.project.name, bootMs, ...perf }, null, 2),
+  );
+  expect(errors).toEqual([]);
 });

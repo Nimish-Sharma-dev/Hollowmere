@@ -19,3 +19,8 @@ Local checks use deterministic dialogue, daily conditions, endings and legends. 
 
 
 Checkpoints 2 and 8 need human art review. Run the browser suite to generate desktop and mobile village and night screenshots in `artifacts/`. Compare the forest edge, roof contrast, villager silhouettes and HUD legibility with the supplied visual reference.
+
+## M7 acceptance
+
+- **T036 on-device APK install & boot**: `pnpm android:apk` builds `android/app/build/outputs/apk/debug/app-debug.apk` cleanly against Android SDK Platform 37, and PWA offline precaching is tested via `apps/game/dist/sw.js` and Playwright. No physical Android device (`adb devices` empty) or AVD system image (`emulator.exe -list-avds` empty) was present on the build host, so live emulator/device boot and APK save-resume could not be executed offline here.
+- **T038 external sign-offs**: Store listing, icons, screenshots, privacy policy draft and release checklist are complete in `docs/release/`, while publisher identity/legal contact (`PRIVACY_POLICY.md`), release signing keystore, live Supabase project/LLM secrets, and human Checkpoints 1–8 remain external human decisions.

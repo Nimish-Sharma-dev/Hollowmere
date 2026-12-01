@@ -658,5 +658,92 @@
       "village.hope +1"
     ],
     "cooldownDays": 2
+  },
+  "watchtower_signal": {
+    "id": "watchtower_signal",
+    "tags": [
+      "crisis_winter_raiders",
+      "mystery",
+      "night",
+      "escalation",
+      "tone_folk_horror"
+    ],
+    "requirements": {
+      "phase": [
+        "evening",
+        "night"
+      ]
+    },
+    "slots": {
+      "scout": {
+        "roles": [
+          "guide",
+          "spy",
+          "leaver",
+          "truth_seer"
+        ]
+      },
+      "warden": {
+        "roles": [
+          "hero",
+          "tyrant",
+          "coward",
+          "weary_leader"
+        ]
+      }
+    },
+    "beats": [
+      "{scout} spots a banked signal lantern beyond the winter raiders' ridge and calls {warden} to the watchtower.",
+      "Neither admits how long the watchtower fire has been answered from the trees."
+    ],
+    "effects": [
+      "village.fear +1",
+      "npc[scout].trust +1",
+      "spawn npc[warden] at watchtower",
+      "flag.set watchtower_signal"
+    ],
+    "cooldownDays": 4
+  },
+  "market_contraband": {
+    "id": "market_contraband",
+    "tags": [
+      "crisis_hoarded_stores",
+      "crime",
+      "trade",
+      "tone_heist",
+      "confrontation"
+    ],
+    "requirements": {
+      "minDay": 2
+    },
+    "slots": {
+      "smuggler": {
+        "roles": [
+          "smuggler",
+          "swindler",
+          "thief",
+          "ally_trader"
+        ]
+      },
+      "witness": {
+        "roles": [
+          "truth_seer",
+          "keeper",
+          "rival",
+          "friend"
+        ]
+      }
+    },
+    "beats": [
+      "{witness} catches {smuggler} moving unmarked contraband crates past the market stalls before dawn.",
+      "A torn ledger dispute leaves the square muttering about hidden stores."
+    ],
+    "effects": [
+      "village.trust -1",
+      "npc[smuggler].trust -1",
+      "npc[witness].trust +1",
+      "flag.set contraband_spotted"
+    ],
+    "cooldownDays": 4
   }
 }

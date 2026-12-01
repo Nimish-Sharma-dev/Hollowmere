@@ -14,7 +14,7 @@
     "content:lint": "node packages/content/scripts/lint.ts",
     "gen:prompts": "node packages/director/scripts/gen-prompts.ts",
     "build:edge": "node packages/director/scripts/build-edge.ts",
-    "m7:baseline": "pnpm verify && node packages/director/scripts/sim.ts 500 3 --trace",
+    "m7:baseline": "pnpm verify && node packages/director/scripts/sim.ts 500 3 --trace && pnpm continuity:check && pnpm gaps:harvest",
     "director:sim": "node packages/director/scripts/sim.ts",
     "cost": "node packages/director/scripts/cost.ts",
     "llm:smoke": "node packages/director/scripts/llm-smoke.ts",
@@ -36,7 +36,11 @@
     "daily:test": "node packages/director/scripts/daily-test.ts",
     "legends:test": "node packages/director/scripts/legends-test.ts",
     "chronicle:test": "node packages/director/scripts/chronicle-test.ts",
-    "endings:sim": "node packages/director/scripts/endings-sim.ts"
+    "endings:sim": "node packages/director/scripts/endings-sim.ts",
+    "continuity:check": "node packages/director/scripts/continuity-check.ts",
+    "gaps:harvest": "node packages/director/scripts/harvest-gaps.ts",
+    "android:sync": "pnpm build && cap sync android",
+    "android:apk": "pnpm android:sync && cd android && gradlew.bat assembleDebug"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -46,6 +50,9 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "phaser": "^4.2.1"
   },
   "packageManager": "pnpm@9.12.0"

@@ -125,6 +125,8 @@ export interface DirectedOptions {
   behaviourTags?: string[];
   /** called just before each Director decision (lets tests script a mock model) */
   beforeDecide?: (input: DirectorInput) => void;
+  /** called at each simulation tick with the current state (used by continuity replay) */
+  onTick?: (state: GameState) => void;
 }
 
 export interface DirectedResult {
@@ -157,6 +159,7 @@ export async function runDirectedGame(content: ContentBundle, lore: Lore, opts: 
   const endTick = opts.days * T;
 
   while (state.tick < endTick) {
+    opts.onTick?.(state);
     if (state.tick >= nextDecision) {
       const day = currentDay(state);
       const kind: DecisionLog['kind'] = state.tick % T < 144 ? 'day_start' : 'evening';
@@ -204,5 +207,6 @@ export async function runDirectedGame(content: ContentBundle, lore: Lore, opts: 
     for (const v of checkInvariants(state, content)) violations.push(`tick ${state.tick}: ${v}`);
     if (violations.length > 20) break;
   }
+  opts.onTick?.(state);
   return { state, bible, memory, decisions, records, violations, profileKey: profileKeyOf(opts.profile), finalHash: hashState(state), pregenUsed };
 }

@@ -150,6 +150,11 @@ test('library gaps returned by the model are harvested into the content_gaps sto
   assert.equal(r.status, 'ok');
   assert.equal(store.gaps.get('a heist event for winter'), 2);
   assert.equal(store.gaps.get('a market scene'), 1);
+  const exported = store.exportGaps();
+  assert.equal(exported[0]?.gap, 'a heist event for winter');
+  assert.equal(exported[0]?.status, 'open');
+  assert.equal(store.markGapResolved('a market scene', 'market_contraband'), true);
+  assert.equal(store.exportGaps().find((g) => g.gap === 'a market scene')?.status, 'resolved');
 });
 
 test('every registry prompt can be served through the proxy', async () => {

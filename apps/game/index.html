@@ -2,8 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta name="theme-color" content="#142d32" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/icons/icon-192.png"
+    />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
     <title>Hollowmere — The road ends here</title>
   </head>
   <body>
@@ -25,6 +38,7 @@
           ><button id="inventory">Satchel <kbd>I</kbd></button
           ><button id="journal">Journal</button><button id="craft">Craft</button
           ><button id="rest">Rest</button><button id="save">Save</button
+          ><button id="settings">Settings</button
           ><button id="pause">Pause</button><button id="title">Title</button>
         </div>
         <div id="touch" aria-label="Touch controls">

@@ -53,6 +53,12 @@ export function lintLore(lore: Lore, content: ContentBundle): string[] {
   for (const sp of Object.values(lore.spawns)) if (!content.locations.includes(sp.locationId)) e.push(`spawn ${sp.id}: unknown location ${sp.locationId}`);
   for (const k of Object.values(lore.kits)) for (const i of k.items) if (!content.items[i.item]) e.push(`kit ${k.id}: unknown item ${i.item}`);
   for (const r of roles) if (!lore.roleMotives[r]) e.push(`role ${r}: no hidden motive text`);
+  for (const ev of Object.values(content.events)) {
+    for (const eff of ev.effects) {
+      const m = /^plant clue ([a-z][a-z0-9_]*)$/.exec(eff);
+      if (m && !lore.clues[m[1]!]) e.push(`event ${ev.id}: plants unknown clue ${m[1]}`);
+    }
+  }
   if (lore.seasons.length < 3) e.push('needs at least 3 weather/season entries');
   return e;
 }

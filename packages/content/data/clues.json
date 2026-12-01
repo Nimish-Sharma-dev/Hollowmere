@@ -319,5 +319,45 @@
       "mill",
       "meeting_hall"
     ]
+  },
+  {
+    "id": "stolen_coin",
+    "text": "A clipped silver coin found tucked beneath a loose threshold stone.",
+    "locationIds": [
+      "village_gate",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "sermon_words",
+    "text": "Notes from an unscheduled night sermon, underlined in ash.",
+    "locationIds": [
+      "chapel",
+      "meeting_hall"
+    ]
+  },
+  {
+    "id": "odd_prices",
+    "text": "Chalk tallies showing grain sold twice at different weights.",
+    "locationIds": [
+      "well",
+      "mill"
+    ]
+  },
+  {
+    "id": "two_stories",
+    "text": "Two conflicting accounts of where the watch lantern was at dusk.",
+    "locationIds": [
+      "watchtower",
+      "forge"
+    ]
+  },
+  {
+    "id": "gate_stranger",
+    "text": "Fresh boot prints by the palisade gate matching no village cobbler.",
+    "locationIds": [
+      "village_gate",
+      "forest_edge"
+    ]
   }
 ]

@@ -71,6 +71,16 @@ import {
 } from "./dialogue.ts";
 import { NODE_TOOL } from "./interaction.ts";
 import { HearthAudio } from "./audio.ts";
+import {
+  ACTION_LABELS,
+  applySettingsToDocument,
+  defaultSettings,
+  displayKeyLabel,
+  loadSettings,
+  normalizeKeyToken,
+  saveSettings,
+} from "./settings.ts";
+import type { BindableAction, TextSize } from "./settings.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -79,19 +89,24 @@ const overlay = $("overlay"),
 const SAVE = "hollowmere.save.v1",
   HISTORY = "hollowmere.history.v1";
 const audio = new HearthAudio();
+let settings = loadSettings();
+applySettingsToDocument(settings);
 let modal = false;
 let pausedByUser = false;
 let generation = 0;
 const host: SceneHost = {
   session: null,
   paused: true,
+  capturingKey: false,
+  settings,
   combat: null,
   touch: new Set(),
   talkingTo: null,
   prompt: (label) => {
     const el = document.getElementById("prompt");
     if (el) {
-      el.textContent = label ? `E · ${label}` : "";
+      const key = displayKeyLabel(settings.bindings.interact);
+      el.textContent = label ? `${key} · ${label}` : "";
       el.hidden = !label;
     }
   },
@@ -100,6 +115,7 @@ const host: SceneHost = {
   togglePause,
   announce: setNotice,
   inventory: () => inventory(),
+  journal: () => openJournal(),
   worldTick() {
     if (host.session) {
       act(host.session, content, { type: "wait", ticks: 1 });
@@ -146,6 +162,7 @@ function paragraph(el: HTMLElement, text: string, cls = "") {
   return p;
 }
 function close() {
+  host.capturingKey = false;
   host.talkingTo = null;
   overlay.replaceChildren();
   modal = false;
@@ -154,6 +171,154 @@ function close() {
   host.paused = pausedByUser || document.hidden;
   host.touch.clear();
   refresh();
+}
+function syncControlLabels() {
+  const interactKbd = $("interact").querySelector("kbd");
+  if (interactKbd)
+    interactKbd.textContent = displayKeyLabel(settings.bindings.interact);
+  const invKbd = $("inventory").querySelector("kbd");
+  if (invKbd) invKbd.textContent = displayKeyLabel(settings.bindings.inventory);
+  $("touch")
+    .querySelector('[data-key="SPACE"]')
+    ?.setAttribute(
+      "title",
+      `Strike (${displayKeyLabel(settings.bindings.strike)})`,
+    );
+  $("touch")
+    .querySelector('[data-key="SHIFT"]')
+    ?.setAttribute(
+      "title",
+      `Dodge (${displayKeyLabel(settings.bindings.dodge)})`,
+    );
+}
+function openSettings(back: () => void = host.session ? close : title) {
+  const el = panel("Settings & controls", "Accessibility & input");
+  const grid = document.createElement("div");
+  grid.className = "settings-grid";
+
+  const sizeRow = document.createElement("div");
+  sizeRow.className = "setting-row";
+  const sizeLabel = document.createElement("span");
+  sizeLabel.textContent = "Text size";
+  const sizeButtons = document.createElement("div");
+  sizeButtons.className = "row";
+  for (const [id, label] of [
+    ["normal", "Normal"],
+    ["large", "Large"],
+    ["xlarge", "XL"],
+  ] as [TextSize, string][]) {
+    sizeButtons.append(
+      button(
+        label,
+        () => {
+          settings.textSize = id;
+          applySettingsToDocument(settings);
+          saveSettings(settings);
+          openSettings(back);
+        },
+        settings.textSize === id ? "primary" : "",
+      ),
+    );
+  }
+  sizeRow.append(sizeLabel, sizeButtons);
+  grid.append(sizeRow);
+
+  const contrastRow = document.createElement("div");
+  contrastRow.className = "setting-row";
+  const contrastLabel = document.createElement("span");
+  contrastLabel.textContent = "High contrast & clear borders";
+  contrastRow.append(
+    contrastLabel,
+    button(
+      settings.highContrast ? "On" : "Off",
+      () => {
+        settings.highContrast = !settings.highContrast;
+        applySettingsToDocument(settings);
+        saveSettings(settings);
+        openSettings(back);
+      },
+      settings.highContrast ? "primary" : "",
+    ),
+  );
+  grid.append(contrastRow);
+
+  const motionRow = document.createElement("div");
+  motionRow.className = "setting-row";
+  const motionLabel = document.createElement("span");
+  motionLabel.textContent = "Reduce motion";
+  motionRow.append(
+    motionLabel,
+    button(
+      settings.reducedMotion ? "On" : "Off",
+      () => {
+        settings.reducedMotion = !settings.reducedMotion;
+        applySettingsToDocument(settings);
+        saveSettings(settings);
+        openSettings(back);
+      },
+      settings.reducedMotion ? "primary" : "",
+    ),
+  );
+  grid.append(motionRow);
+
+  for (const action of Object.keys(ACTION_LABELS) as BindableAction[]) {
+    const row = document.createElement("div");
+    row.className = "setting-row";
+    const name = document.createElement("span");
+    name.textContent = ACTION_LABELS[action];
+    const bindBtn = button(displayKeyLabel(settings.bindings[action]), () => {
+      host.capturingKey = true;
+      bindBtn.textContent = "Press key...";
+      const onKey = (ev: KeyboardEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const token = normalizeKeyToken(ev.code) ?? normalizeKeyToken(ev.key);
+        window.removeEventListener("keydown", onKey, true);
+        host.capturingKey = false;
+        if (!token) {
+          setNotice("Key not supported for binding.");
+          openSettings(back);
+          return;
+        }
+        const conflict = (
+          Object.keys(settings.bindings) as BindableAction[]
+        ).find(
+          (other) => other !== action && settings.bindings[other] === token,
+        );
+        if (conflict) {
+          settings.bindings[conflict] = settings.bindings[action];
+        }
+        settings.bindings[action] = token;
+        saveSettings(settings);
+        syncControlLabels();
+        setNotice(
+          `${ACTION_LABELS[action]} bound to ${displayKeyLabel(token)}.`,
+        );
+        openSettings(back);
+      };
+      window.addEventListener("keydown", onKey, true);
+    });
+    bindBtn.setAttribute(
+      "aria-label",
+      `Remap ${ACTION_LABELS[action]} (${displayKeyLabel(settings.bindings[action])})`,
+    );
+    row.append(name, bindBtn);
+    grid.append(row);
+  }
+
+  el.append(
+    grid,
+    button("Reset defaults", () => {
+      settings = defaultSettings();
+      host.settings = settings;
+      applySettingsToDocument(settings);
+      saveSettings(settings);
+      syncControlLabels();
+      setNotice("Settings reset to defaults.");
+      openSettings(back);
+    }),
+    button("Back", back, "primary"),
+  );
 }
 function readHistory(): { runs: RecentRun[]; lenses: string[] } {
   try {
@@ -231,6 +396,7 @@ function title() {
       }),
     ),
     button("How to play", () => rules(title)),
+    button("Settings", () => openSettings(title)),
   );
   try {
     if (localStorage.getItem(SAVE))
@@ -582,7 +748,7 @@ async function showEnding(s: Session) {
       button("Return to title", title),
     );
 }
-$("journal").onclick = () => {
+function openJournal() {
   const s = host.session;
   if (!s) return;
   const el = panel("Journal", "Village record");
@@ -612,7 +778,8 @@ $("journal").onclick = () => {
     );
   paragraph(el, s.journey.crier);
   el.append(button("Back to village", close));
-};
+}
+$("journal").onclick = openJournal;
 function updateDaily(s: Session) {
   const today = new Date().toISOString().slice(0, 10);
   if (s.journey.weatherDate === today) return;
@@ -674,6 +841,12 @@ function launch(s: Session) {
   $("hud").hidden = false;
   close();
 }
+const STAT_GLYPH: Record<string, string> = {
+  health: "+",
+  hunger: "~",
+  warmth: "*",
+  energy: "^",
+};
 function refresh() {
   const s = host.session;
   if (!s) return;
@@ -683,17 +856,29 @@ function refresh() {
   const hud = $("hud");
   hud.replaceChildren();
   for (const [stat, value] of Object.entries(s.state.player.stats)) {
+    const rounded = Math.round(value);
+    const tier = rounded < 25 ? "crit" : rounded < 45 ? "low" : "ok";
     const box = document.createElement("div");
-    box.className = "stat";
-    box.append(document.createTextNode(stat));
+    box.className = `stat${tier !== "ok" ? ` stat--${tier}` : ""}`;
+    const head = document.createElement("div");
+    head.className = "stat-head";
+    head.append(document.createTextNode(`${STAT_GLYPH[stat] ?? "•"} ${stat}`));
+    const badge = document.createElement("span");
+    badge.className = "stat-badge";
+    badge.textContent =
+      tier === "crit" ? "CRIT" : tier === "low" ? "LOW" : "OK";
+    head.append(badge);
     const b = document.createElement("b");
-    b.textContent = String(Math.round(value));
+    b.textContent = String(rounded);
     const meter = document.createElement("meter");
     meter.min = 0;
     meter.max = 100;
+    meter.low = 25;
+    meter.high = 55;
+    meter.optimum = 85;
     meter.value = value;
-    meter.setAttribute("aria-label", stat);
-    box.append(b, meter);
+    meter.setAttribute("aria-label", `${stat} ${rounded} (${tier})`);
+    box.append(head, b, meter);
     hud.append(box);
   }
   $("pause").textContent = pausedByUser ? "Resume" : "Pause";
@@ -1051,6 +1236,7 @@ $("interact").onclick = () => interact();
 $("inventory").onclick = () => inventory();
 $("craft").onclick = () => crafting();
 $("save").onclick = persist;
+$("settings").onclick = () => openSettings(close);
 $("pause").onclick = togglePause;
 $("rest").onclick = () => {
   if (host.session && !modal && !host.combat) {
@@ -1071,7 +1257,8 @@ $("title").onclick = () => {
         setNotice("Finish the encounter before saving.");
         return;
       }
-      if (persist()) title();
+      if (persist()) syncControlLabels();
+      title();
     }),
     button("Stay", close),
   );
@@ -1141,4 +1328,20 @@ window.addEventListener(
   },
   { once: true },
 );
+if (
+  (import.meta as ImportMeta & { env?: { PROD?: boolean } }).env?.PROD &&
+  "serviceWorker" in navigator &&
+  !(
+    window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }
+  ).Capacitor?.isNativePlatform?.()
+) {
+  window.addEventListener(
+    "load",
+    () => {
+      void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    },
+    { once: true },
+  );
+}
+syncControlLabels();
 title();

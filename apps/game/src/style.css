@@ -518,3 +518,132 @@ body:has(#overlay:not(:empty)) #notice {
     max-height: 35dvh;
   }
 }
+
+/* T037 Accessibility: text size, high-contrast mode, and non-color stat cues */
+:root[data-text-size="large"] {
+  font-size: 18px;
+}
+:root[data-text-size="large"] p,
+:root[data-text-size="large"] .item,
+:root[data-text-size="large"] .rules p,
+:root[data-text-size="large"] .rules li,
+:root[data-text-size="large"] #notice,
+:root[data-text-size="large"] #prompt {
+  font-size: 14px;
+}
+:root[data-text-size="large"] .quiet,
+:root[data-text-size="large"] .stat {
+  font-size: 12px;
+}
+:root[data-text-size="large"] .stat b {
+  font-size: 17px;
+}
+:root[data-text-size="xlarge"] {
+  font-size: 20px;
+}
+:root[data-text-size="xlarge"] p,
+:root[data-text-size="xlarge"] .item,
+:root[data-text-size="xlarge"] .rules p,
+:root[data-text-size="xlarge"] .rules li,
+:root[data-text-size="xlarge"] #notice,
+:root[data-text-size="xlarge"] #prompt {
+  font-size: 16px;
+}
+:root[data-text-size="xlarge"] .quiet,
+:root[data-text-size="xlarge"] .stat {
+  font-size: 13px;
+}
+:root[data-text-size="xlarge"] .stat b {
+  font-size: 19px;
+}
+:root[data-text-size="xlarge"] h2 {
+  font-size: 28px;
+}
+@media (max-width: 700px) {
+  :root[data-text-size="large"] .stat,
+  :root[data-text-size="xlarge"] .stat {
+    font-size: 10px;
+  }
+  :root[data-text-size="large"] #notice,
+  :root[data-text-size="xlarge"] #notice {
+    font-size: 12px;
+  }
+}
+
+.stat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.stat-badge {
+  font-size: 9px;
+  padding: 1px 4px;
+  border: 1px solid #66825a;
+  color: #f5d88b;
+  letter-spacing: 0.5px;
+}
+.stat--low {
+  border-style: dashed;
+  border-color: #df9d52;
+}
+.stat--low .stat-badge {
+  border-color: #df9d52;
+  color: #df9d52;
+}
+.stat--crit {
+  border-width: 2px;
+  border-color: #f5d88b;
+  background: #2b1818f2;
+}
+.stat--crit .stat-badge {
+  background: #f5d88b;
+  color: #142d32;
+  font-weight: bold;
+}
+
+:root[data-high-contrast="true"] .panel,
+:root[data-high-contrast="true"] header,
+:root[data-high-contrast="true"] .stat,
+:root[data-high-contrast="true"] #notice,
+:root[data-high-contrast="true"] #prompt {
+  background: #081214;
+  border-color: #f5d88b;
+  border-width: 2px;
+  color: #fff4d0;
+}
+:root[data-high-contrast="true"] button {
+  background: #102428;
+  border-color: #f5d88b;
+  color: #fff4d0;
+}
+:root[data-high-contrast="true"] button.primary {
+  background: #f5d88b;
+  color: #081214;
+}
+:root[data-high-contrast="true"] .quiet {
+  color: #d8e2b8;
+}
+
+.settings-grid {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid #3e6250;
+  font-size: 12px;
+}
+.setting-row .row {
+  flex: 0 0 auto;
+}
+.setting-row button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 11px;
+}

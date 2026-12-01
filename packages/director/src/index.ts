@@ -20,3 +20,5 @@ export * from './chronicle.ts';
 export * from './proxy.ts';
 export * from './runtime.ts';
 export * from './endings.ts';
+export * from './continuity.ts';
+export * from './gaps.ts';

@@ -138,11 +138,20 @@ export async function handleLlmRequest(deps: ProxyDeps, req: ProxyRequest): Prom
 }
 
 /** In-memory store for tests and local runs. */
+export interface LoggedGap {
+  gap: string;
+  promptId: string;
+  count: number;
+  status: 'open' | 'resolved';
+  resolvedBy?: string;
+}
+
 export class InMemoryProxyStore implements ProxyStore {
   killSwitch = false;
   readonly calls: { playerId: string; runId: string; dayKey: string; record: CallRecord }[] = [];
   readonly cache = new Map<string, { json: unknown; hits: number }>();
   readonly gaps = new Map<string, number>();
+  readonly gapDetails = new Map<string, LoggedGap>();
   async status(dayKey: string): Promise<{ killSwitch: boolean; spentTodayUsd: number }> {
     return { killSwitch: this.killSwitch, spentTodayUsd: this.calls.filter((c) => c.dayKey === dayKey).reduce((a, c) => a + c.record.costUsd, 0) };
   }
@@ -165,7 +174,28 @@ export class InMemoryProxyStore implements ProxyStore {
   async logCalls(playerId: string, runId: string, dayKey: string, records: CallRecord[]): Promise<void> {
     for (const record of records) this.calls.push({ playerId, runId, dayKey, record });
   }
-  async addGaps(gaps: string[], _promptId: string): Promise<void> {
-    for (const g of gaps) this.gaps.set(g, (this.gaps.get(g) ?? 0) + 1);
+  async addGaps(gaps: string[], promptId: string): Promise<void> {
+    for (const g of gaps) {
+      const next = (this.gaps.get(g) ?? 0) + 1;
+      this.gaps.set(g, next);
+      const prev = this.gapDetails.get(g);
+      this.gapDetails.set(g, {
+        gap: g,
+        promptId: prev?.promptId ?? promptId,
+        count: next,
+        status: prev?.status ?? 'open',
+        ...(prev?.resolvedBy ? { resolvedBy: prev.resolvedBy } : {}),
+      });
+    }
+  }
+  exportGaps(): LoggedGap[] {
+    return [...this.gapDetails.values()].sort((a, b) => b.count - a.count || a.gap.localeCompare(b.gap));
+  }
+  markGapResolved(gap: string, resolvedBy: string): boolean {
+    const entry = this.gapDetails.get(gap);
+    if (!entry) return false;
+    entry.status = 'resolved';
+    entry.resolvedBy = resolvedBy;
+    return true;
   }
 }
