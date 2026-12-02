@@ -70,6 +70,7 @@ export function revealableClues(bible: RunBible, npcId: Id): Id[] {
 /** Semantic checks beyond the schema: ids must be ones the game offered. */
 export function checkDialogue(out: DialogueOutput, ctx: DialogueContext): string[] {
   const errs: string[] = [];
+  if (!ctx.state.npcs[ctx.npcId]?.alive) errs.push(`npc ${ctx.npcId} is not alive`);
   if (out.reveals_clue_id !== null) {
     if (!ctx.clueGateOpen) errs.push('clue revealed while the gate is closed');
     else if (!revealableClues(ctx.bible, ctx.npcId).includes(out.reveals_clue_id)) errs.push(`clue ${out.reveals_clue_id} is not this NPC's to reveal`);

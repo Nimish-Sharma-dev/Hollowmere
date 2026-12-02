@@ -266,7 +266,10 @@ export function validateDirectorOutput(raw: unknown, ctx: { state: GameState; co
     const v = validateAssignment(ev, ctx.state, out.slot_assignments);
     if (!v.ok) err(`slot_assignments: ${v.reason}`);
   }
-  for (const n of out.npc_spawns) if (!ctx.content.npcs[n]) err(`npc_spawns names unknown NPC ${n}`);
+  for (const n of out.npc_spawns) {
+    if (!ctx.content.npcs[n]) err(`npc_spawns names unknown NPC ${n}`);
+    else if (!ctx.state.npcs[n]?.alive) err(`npc_spawns names dead NPC ${n}`);
+  }
   if (!ctx.lore.tones.includes(out.tone)) err(`unknown tone ${out.tone}`);
   if (out.foreshadow_clue_id !== null && !ctx.lore.clues[out.foreshadow_clue_id]) err(`unknown foreshadow clue ${out.foreshadow_clue_id}`);
   if (out.dilemma_template_id !== null && !Object.hasOwn(DILEMMA_TEMPLATES,out.dilemma_template_id)) err('unknown dilemma_template_id');
