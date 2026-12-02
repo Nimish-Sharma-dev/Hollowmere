@@ -122,8 +122,8 @@ export function makeLore(): Lore {
   ];
   const kits: Kit[] = [
     { id: 'forager', name: 'Forager', items: [{ item: 'berries', qty: 6 }, { item: 'bandage', qty: 1 }, { item: 'wool_coat', qty: 1 }] },
-    { id: 'scrapper', name: 'Scrapper', items: [{ item: 'sword', qty: 1 }, { item: 'bread', qty: 3 }] },
-    { id: 'trader', name: 'Trader', items: [{ item: 'bread', qty: 6 }, { item: 'axe', qty: 1 }] },
+    { id: 'scrapper', name: 'Scrapper', items: [{ item: 'sword', qty: 1 }, { item: 'bread', qty: 3 }, { item: 'wool_coat', qty: 1 }] },
+    { id: 'trader', name: 'Trader', items: [{ item: 'bread', qty: 6 }, { item: 'axe', qty: 1 }, { item: 'wool_coat', qty: 1 }] },
     { id: 'healer', name: 'Healer', items: [{ item: 'bandage', qty: 3 }, { item: 'bread', qty: 2 }, { item: 'wool_coat', qty: 1 }] },
   ];
   const roleMotives: Record<string, string> = {

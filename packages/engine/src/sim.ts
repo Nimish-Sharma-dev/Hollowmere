@@ -7,6 +7,8 @@ import { hashState } from './rng.ts';
 import { createGame, currentPhase } from './state.ts';
 import type { GameState, NewGameOptions } from './state.ts';
 import { dayOf } from './time.ts';
+import { ambientTemp, insulation } from './stats.ts';
+import { CONFIG } from './config.ts';
 import { advance } from './world.ts';
 
 export type Policy = (state: GameState, content: ContentBundle) => Action | null;
@@ -16,29 +18,7 @@ export const survivalBot: Policy = (state, content) => {
   const p = state.player;
   const phase = currentPhase(state);
 
-  // be at the base (all built stations available) in the evening and at night
-  const provided = [...new Set(state.structures.map((s) => content.structures[s.kind]?.provides ?? ''))].filter(Boolean).sort();
-  const cold = p.stats.warmth < 60 && provided.includes('fire');
-  const desired = phase === 'evening' || phase === 'night' || cold ? provided : [];
-  if (JSON.stringify(desired) !== JSON.stringify(p.nearby)) return { type: 'near', tags: desired };
-
-  // warm up at the fire before doing anything else
-  if (cold) return { type: 'wait', ticks: 4 };
-
-  // eat
-  if (p.stats.hunger < 45) {
-    let best: { id: string; v: number } | null = null;
-    for (const s of p.inventory.stacks) {
-      const f = content.items[s.item]?.food;
-      if (f && (!best || f.hunger > best.v)) best = { id: s.item, v: f.hunger };
-    }
-    if (best) return { type: 'use', item: best.id };
-  }
-
-  // rest
-  if (p.stats.energy < 25 || (phase === 'night' && p.stats.energy < 70)) return { type: 'rest', ticks: 10 };
-
-  // wear the warmest clothing we hold
+  // wear the warmest clothing we hold first
   let warmest: { id: string; w: number } | null = null;
   for (const s of p.inventory.stacks) {
     const def = content.items[s.item];
@@ -48,10 +28,43 @@ export const survivalBot: Policy = (state, content) => {
     return { type: 'equip', item: warmest.id };
   }
 
-  // build the cheapest structure we can afford and don't have yet
+  // eat before anything else so low warmth cannot starve the bot while waiting
+  if (p.stats.hunger < 45) {
+    let best: { id: string; v: number } | null = null;
+    for (const s of p.inventory.stacks) {
+      const f = content.items[s.item]?.food;
+      if (f && (!best || f.hunger > best.v)) best = { id: s.item, v: f.hunger };
+    }
+    if (best) return { type: 'use', item: best.id };
+  }
+
+  // rest when exhausted (at base if built)
+  const provided = [...new Set(state.structures.map((s) => content.structures[s.kind]?.provides ?? ''))].filter(Boolean).sort();
+  if (p.stats.energy < 25 || (phase === 'night' && p.stats.energy < 70)) {
+    if (provided.length > 0 && JSON.stringify(provided) !== JSON.stringify(p.nearby)) return { type: 'near', tags: provided };
+    return { type: 'rest', ticks: 10 };
+  }
+
+  // warm up at the fire only when waiting there can actually sustain or recover warmth
+  const stationWarmth =
+    ambientTemp(state) +
+    (provided.includes('fire') ? CONFIG.survival.fireInsulation : 0) +
+    (provided.includes('shelter') ? CONFIG.survival.shelterInsulation : 0) +
+    (p.equipped.clothing ? (content.items[p.equipped.clothing]?.warmth ?? 0) : 0);
+  const canWarmAtBase = provided.includes('fire') && (stationWarmth > CONFIG.survival.comfortTemp || (provided.includes('shelter') && stationWarmth >= CONFIG.survival.comfortTemp - 1));
+  const cold = p.stats.warmth < 60 && canWarmAtBase;
+  const desired = phase === 'evening' || phase === 'night' || cold ? provided : [];
+  if (JSON.stringify(desired) !== JSON.stringify(p.nearby)) return { type: 'near', tags: desired };
+
+  // warm up at the fire before doing anything else when net warmth is positive
+  if (cold && insulation(state, content) >= 0) return { type: 'wait', ticks: 4 };
+
+  // build essential survival structures first (campfire -> shelter) before luxury stations
   const built = new Set(state.structures.map((s) => s.kind));
+  const priorityOrder = ['campfire', 'shelter'];
+  const nextEssential = priorityOrder.find((id) => !built.has(id) && content.structures[id]);
   const buildable = Object.values(content.structures)
-    .filter((d) => !built.has(d.id) && d.cost.every((c) => count(p.inventory, c.item) >= c.qty))
+    .filter((d) => !built.has(d.id) && (!nextEssential || d.id === nextEssential) && d.cost.every((c) => count(p.inventory, c.item) >= c.qty))
     .sort((a, b) => a.cost.reduce((x, c) => x + c.qty, 0) - b.cost.reduce((x, c) => x + c.qty, 0) || (a.id < b.id ? -1 : 1));
   if (buildable[0]) return { type: 'build', structure: buildable[0].id };
 

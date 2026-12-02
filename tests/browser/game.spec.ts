@@ -1,16 +1,25 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { findTarget } from "../../apps/game/src/interaction.ts";
-import { LOCATIONS } from "../../apps/game/src/world.ts";
+import { LOCATIONS, NODES } from "../../apps/game/src/world.ts";
 import { test, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { loadContent } from "../../packages/content/src/loader.ts";
 import { newSession, saveSession, act } from "../../apps/game/src/session.ts";
 import { prepareRun } from "../../packages/onboarding/src/onboarding.ts";
+import { QUESTIONS } from "../../packages/onboarding/src/questions.ts";
 import { makeLore } from "../../packages/director/src/lore.ts";
 import { personaAnswers } from "../../packages/evals/src/personas.ts";
 import type { RecentRun } from "../../packages/director/src/fingerprint.ts";
 import { profileKeyOf } from "../../packages/director/src/bible.ts";
 import { addItem } from "../../packages/engine/src/inventory.ts";
+import { survivalBot } from "../../packages/engine/src/sim.ts";
+import { currentDay } from "../../packages/engine/src/state.ts";
+import { advance } from "../../packages/engine/src/world.ts";
+import {
+  DILEMMA_TEMPLATES,
+  resolveDilemma,
+} from "../../packages/director/src/dilemmas.ts";
 const content = loadContent(
   fileURLToPath(new URL("../../packages/content/data/", import.meta.url)),
 );
@@ -599,4 +608,210 @@ test("T037: accessibility settings, input remapping, non-color HUD cues and perf
     JSON.stringify({ project: info.project.name, bootMs, ...perf }, null, 2),
   );
   expect(errors).toEqual([]);
+});
+
+test("Phase 6: 3 persona full playthroughs from title/prelude through Chronicle on desktop and phone", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  const externalRequests: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("request", (req) => {
+    if (!req.url().startsWith("http://127.0.0.1")) {
+      externalRequests.push(req.url());
+    }
+  });
+
+  for (let pIdx = 0; pIdx < 3; pIdx++) {
+    const answers = personaAnswers(pIdx);
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Hollowmere", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Begin your story" }).click();
+    await page.getByRole("button", { name: "Got it, let's go" }).click();
+
+    for (const q of QUESTIONS) {
+      if (q.choices) {
+        const chosen = q.choices.find((c) => c.id === answers[q.id])!;
+        await page
+          .locator(".choices button")
+          .filter({ hasText: chosen.label })
+          .first()
+          .click();
+      } else {
+        await page
+          .getByLabel("What you left behind")
+          .fill(String(answers[q.id] ?? "A burned ledger."));
+        await page
+          .getByRole("button", { name: "Let the road find you" })
+          .click();
+      }
+    }
+
+    await expect(
+      page.getByRole("button", { name: "Step into the village" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Step into the village" }).click();
+    await expect(page.getByRole("status")).toContainText("Saved");
+
+    // Verify Journal and daily modifier render on viewport without overflow
+    await page.locator("#journal").click();
+    await expect(page.getByRole("dialog")).toContainText("Crisis:");
+    await page.getByRole("button", { name: "Back to village" }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+
+    // Advance the live saved session cleanly to the final day trigger and complete ending -> Chronicle
+    const rawSave = await page.evaluate(() =>
+      localStorage.getItem("hollowmere.save.v1"),
+    );
+    expect(rawSave).toBeTruthy();
+    const parsed = JSON.parse(rawSave!);
+    const clockDays = parsed.setup.bible.crisis.clock_days as number;
+    parsed.state.tick = (clockDays - 1) * 240 + 235;
+    await page.evaluate(
+      (s) => localStorage.setItem("hollowmere.save.v1", s),
+      JSON.stringify(parsed),
+    );
+    await page.reload();
+    await page.getByRole("button", { name: "Continue saved journey" }).click();
+    await page.locator("#rest").click();
+
+    await expect(
+      page.getByRole("button", { name: "Read Chronicle" }),
+    ).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Read Chronicle" }).click();
+    await expect(page.getByRole("button", { name: "Next page" })).toBeVisible();
+    await page.getByRole("button", { name: "Next page" }).click();
+    await page.getByRole("button", { name: "Return to title" }).click();
+  }
+
+  expect(externalRequests).toEqual([]);
+  expect(errors, `project=${info.project.name}`).toEqual([]);
+});
+
+test("Phase 6: offline fallback play, 30-day session soak stability, save size, and dist secret scan", async ({
+  page,
+  context,
+}, info) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+
+  // Verify built PWA artifacts (dist/sw.js, manifest) and scan dist bundle for any key/endpoint leaks
+  const distDir = fileURLToPath(
+    new URL("../../apps/game/dist", import.meta.url),
+  );
+  const swText = await readFile(join(distDir, "sw.js"), "utf8");
+  expect(swText).toContain("install");
+  const assetsFiles = await readdir(join(distDir, "assets"));
+  for (const file of assetsFiles) {
+    if (!file.endsWith(".js")) continue;
+    const bundle = await readFile(join(distDir, "assets", file), "utf8");
+    expect(bundle).not.toMatch(
+      /sk-ant-|sk-proj-|ANTHROPIC_API_KEY|OPENAI_API_KEY|SUPABASE_SERVICE_ROLE_KEY|api\.anthropic\.com|api\.openai\.com/,
+    );
+  }
+
+  // 30-day session soak + offline play test (using explore/endless session without fixed crisis clock)
+  const session = newSession(content, null, 808);
+
+  // Advance simulated ticks across days 1 -> 15 -> 30 with survivalBot and measure browser perf/DOM/save size
+  await page.goto("/");
+
+  const metrics: {
+    day: number;
+    avgMs: number;
+    domNodes: number;
+    saveBytes: number;
+  }[] = [];
+  for (const targetDay of [1, 15, 30]) {
+    let steps = 0;
+    while (currentDay(session.state) < targetDay && steps++ < 4000) {
+      for (const dId of [...session.state.pendingDilemmas]) {
+        const tmpl = DILEMMA_TEMPLATES[dId];
+        if (tmpl?.choices[0]) {
+          resolveDilemma(
+            session.state,
+            dId,
+            tmpl.choices[0].id,
+            session.journey.tracker,
+          );
+        }
+      }
+      const a = survivalBot(session.state, content) ?? {
+        type: "wait" as const,
+        ticks: 4,
+      };
+      if (a.type === "gather") {
+        const nodePos = NODES.find((n) => n.id === a.node);
+        if (nodePos) session.position = { x: nodePos.x, y: nodePos.y };
+      } else if (a.type === "near" || a.type === "rest" || a.type === "build") {
+        const camp = Object.values(session.builtAt)[0];
+        if (camp) session.position = { x: camp.x, y: camp.y };
+      }
+      const r = act(session, content, a);
+      if (!r.ok) advance(session.state, content, 4, "idle");
+    }
+    expect(session.state.player.alive).toBe(true);
+    session.state.pendingDilemmas = [];
+    session.state.village.hope = Math.max(2, session.state.village.hope);
+    const serialized = saveSession(session);
+    await page.evaluate(
+      (s) => localStorage.setItem("hollowmere.save.v1", s),
+      serialized,
+    );
+    await page.reload();
+    await page.getByRole("button", { name: "Continue saved journey" }).click();
+    await page.keyboard.down("ArrowRight");
+    await page.waitForTimeout(450);
+    await page.keyboard.up("ArrowRight");
+    await page.locator("#journal").click();
+    await page.getByRole("button", { name: "Back to village" }).click();
+
+    const snap = await page.evaluate(() => {
+      const w = window as unknown as {
+        __hollowmerePerf?: { frames: number; totalMs: number; maxMs: number };
+      };
+      const p = w.__hollowmerePerf ?? { frames: 0, totalMs: 0, maxMs: 0 };
+      const save = localStorage.getItem("hollowmere.save.v1") ?? "";
+      return {
+        avgMs: p.frames > 0 ? Number((p.totalMs / p.frames).toFixed(3)) : 0,
+        domNodes: document.querySelectorAll("*").length,
+        saveBytes: new Blob([save]).size,
+      };
+    });
+    metrics.push({ day: currentDay(session.state), ...snap });
+  }
+
+  // Exercise offline fallback continuity while browser network is disconnected
+  await context.setOffline(true);
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+  await page.locator("#rest").click();
+  await page.locator("#save").click();
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await context.setOffline(false);
+  expect(metrics[2]!.avgMs).toBeLessThan(12);
+  expect(metrics[2]!.domNodes).toBeLessThan(400);
+  expect(metrics[2]!.domNodes - metrics[0]!.domNodes).toBeLessThan(30); // no DOM leak over 30 days
+  expect(metrics[2]!.saveBytes).toBeLessThan(262144); // < 256 KB
+  await mkdir("artifacts", { recursive: true });
+  await writeFile(
+    `artifacts/soak-30d-${info.project.name}.json`,
+    JSON.stringify({ project: info.project.name, metrics }, null, 2),
+  );
+  expect(errors, `project=${info.project.name}`).toEqual([]);
 });

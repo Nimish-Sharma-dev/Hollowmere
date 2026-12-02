@@ -27,6 +27,7 @@
     "test:client": "node --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test",
     "eval:m4": "node packages/evals/scripts/divergence.ts",
+    "eval:sim": "node packages/evals/scripts/integration-sim.ts",
     "client:lint": "node tools/client-lint.ts",
     "format:check": "prettier --check \"apps/game/src/*.{ts,css}\" \"apps/game/*.ts\" \"apps/game/index.html\" \"packages/onboarding/**/*.ts\" \"packages/evals/**/*.ts\" \"tests/**/*.ts\" \"tools/*.ts\" playwright.config.ts",
     "map:preview": "node tools/map-preview.ts",

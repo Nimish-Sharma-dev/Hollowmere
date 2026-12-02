@@ -222,7 +222,8 @@ export function evaluateEnding(input: EndingEvaluationInput): EndingEvaluationRe
   };
 
   // 1. Village Falls
-  if (!player.alive && village.hope < 4) affinities.village_falls += 35;
+  if (!player.alive) affinities.village_falls += crisisResolved ? 15 : 40;
+  if (!player.alive && village.hope < 4) affinities.village_falls += 25;
   if (village.hope <= 1.5) affinities.village_falls += 45;
   if (village.hunger >= 8.5) affinities.village_falls += 35;
   if (village.fear >= 8.5 && village.hope <= 3.0) affinities.village_falls += 30;
@@ -242,6 +243,7 @@ export function evaluateEnding(input: EndingEvaluationInput): EndingEvaluationRe
   if (village.fear > village.trust + 1.5) affinities.tyrants_peace += 25;
   if (village.unity >= 5.0 && village.fear >= 5.0) affinities.tyrants_peace += 15;
   affinities.tyrants_peace += village.fear * 2.5 + village.unity * 1.5 + (10 - village.trust) * 1.0;
+  if (!player.alive) affinities.tyrants_peace = Math.max(0, affinities.tyrants_peace - 25);
 
   // 4. Shepherd Saved
   if (player.alive && village.hope >= 5.5 && village.trust >= 5.0 && aliveRatio >= 0.8) affinities.shepherd_saved += 35;

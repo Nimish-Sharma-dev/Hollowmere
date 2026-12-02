@@ -19,6 +19,15 @@ Measured on the playable 80x60 village with 8 story NPCs, 12 townsfolk residents
 - Avoided clearing `combatLayer` on every non-combat frame when `combatLayer.length === 0`.
 - Disabled collectable bobbing and sparkle updates when `reducedMotion` is enabled.
 
+### 30-Day Browser Soak Stability (`tests/browser/game.spec.ts` Phase 6)
+Measured across Day 1, Day 15, and Day 30 with offline fallback verification and dist secret scan:
+
+| Checkpoint | Desktop Avg Frame | Mobile Avg Frame | DOM Nodes | Save Size (`localStorage`) |
+| --- | ---: | ---: | ---: | ---: |
+| Day 1 | 0.965 ms | 0.779 ms | 67 | 2,820 B |
+| Day 15 | 0.975 ms | 0.855 ms | 67 | 17,294 B |
+| Day 30 | 0.953 ms | 0.846 ms | 67 | 28,256 B |
+
 ---
 
 ## 2. Accessibility Checklist (`apps/game/src/settings.ts`, `main.ts`, `scene.ts`, `style.css`)

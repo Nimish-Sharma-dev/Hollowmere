@@ -21,6 +21,7 @@ import {
   requestDialogue,
   resolveDailyModifier,
   resolveDilemma,
+  runDirectedGame,
   applyDailyModifier,
   validateDirectorOutput,
   listEligible,
@@ -670,4 +671,38 @@ test("Phase 4: Failure injection across LLM errors, dead NPCs, caps, injection, 
     /Damaged game state/,
   );
   assert.equal(currentDay(session.state), 1);
+});
+
+test("BUG-008 & BUG-009 regressions: survivalBot survives winter/deep_winter across all starter kits, and dead protagonist on unresolved crisis hits village_falls", async () => {
+  // Known winter/deep_winter/autumn seeds (10013=scrapper, 10024=healer, 10027=trader, 10193=scrapper)
+  for (const seed of [10013, 10024, 10027, 10193]) {
+    const built = buildFallbackBible(content, lore, { seed });
+    const res = await runDirectedGame(content, lore, {
+      seed,
+      days: built.bible.crisis.clock_days,
+      bible: built.bible,
+    });
+    assert.equal(
+      res.state.player.alive,
+      true,
+      `seed ${seed} (${built.bible.start.kit_id}/${built.bible.start.weather_season_id}) should survive`,
+    );
+  }
+
+  const res = evaluateEnding({
+    state: {
+      village: { hope: 4.5, fear: 6.0, hunger: 5.5, trust: 3.5, unity: 5.0 },
+      player: { alive: false },
+      crisisResolved: false,
+    },
+    archetypeScores: {
+      lone_wolf: 0.1,
+      peacemaker: 0.1,
+      scavenger: 0.5,
+      tyrant: 0.1,
+      shepherd: 0.1,
+      trickster: 0.1,
+    },
+  });
+  assert.equal(res.endingFamily, "village_falls");
 });
