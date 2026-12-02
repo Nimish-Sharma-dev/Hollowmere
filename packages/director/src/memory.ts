@@ -1,3 +1,4 @@
+import secretData from '../../content/data/secrets.json' with { type: 'json' };
 import type { ContentBundle, Id } from '../../shared/src/index.ts';
 import type { GameState } from '../../engine/src/state.ts';
 import { Rng, hashSeed } from '../../engine/src/rng.ts';
@@ -5,6 +6,8 @@ import type { LlmClient } from './client.ts';
 import type { CallRecord } from './cost.ts';
 import { P5_SCHEMA } from './schemas.ts';
 import { validate } from './schema.ts';
+
+const VALID_SECRETS = new Set((secretData as { id: string }[]).map((s) => s.id));
 
 export const RUMOR_MUTATIONS = [
   'exaggerate',
@@ -153,7 +156,7 @@ export async function processEventMemories(
   day: number,
   tick: number,
   seed: number,
-  client: LlmClient | null
+  client: Pick<LlmClient, 'complete'> | null
 ): Promise<{ output: P5MemoryOutput; source: 'llm' | 'fallback'; records: CallRecord[] }> {
   let records: CallRecord[] = [];
   let output: P5MemoryOutput | null = null;
@@ -178,8 +181,21 @@ export async function processEventMemories(
     if (res.ok) {
       const errs = validate(P5_SCHEMA, res.json);
       if (errs.length === 0) {
-        output = res.json as P5MemoryOutput;
-        source = 'llm';
+        const cand = res.json as P5MemoryOutput;
+        const aliveNpc = (id: Id): boolean => Boolean(state.npcs[id]?.alive);
+        const semOk =
+          cand.memories.every((m) => aliveNpc(m.npc_id)) &&
+          cand.rumors.every(
+            (r) =>
+              (RUMOR_MUTATIONS as readonly string[]).includes(r.mutation) &&
+              aliveNpc(r.origin_npc_id) &&
+              r.spreads_to.every((id) => aliveNpc(id)) &&
+              (r.points_to_secret_id === null || VALID_SECRETS.has(r.points_to_secret_id)),
+          );
+        if (semOk) {
+          output = cand;
+          source = 'llm';
+        }
       }
     }
   }

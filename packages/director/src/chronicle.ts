@@ -2,8 +2,24 @@ import type { Id } from '../../shared/src/index.ts';
 import { Rng, hashSeed } from '../../engine/src/rng.ts';
 import type { LlmClient } from './client.ts';
 import type { CallRecord } from './cost.ts';
-import { P7B_SCHEMA } from './schemas.ts';
+import { ENDINGS } from './lore.ts';
+import { ARCHETYPES, P7B_SCHEMA } from './schemas.ts';
 import { validate } from './schema.ts';
+
+const CHRONICLE_SCENES = [
+  'gate_arrival',
+  'village_square',
+  'meeting_hall',
+  'forge_interior',
+  'chapel_interior',
+  'cemetery_monument',
+  'gate',
+  'square',
+  'mill',
+  'hall',
+  'chapel',
+  'monument',
+] as const;
 
 export interface ChroniclePage {
   page: number; // 1..6
@@ -102,7 +118,7 @@ export function fallbackChronicle(input: ChronicleInput, seed = 42): Chronicle {
 
 export async function generateChronicle(
   input: ChronicleInput,
-  client: LlmClient | null,
+  client: Pick<LlmClient, 'complete'> | null,
   seed = 42
 ): Promise<{ chronicle: Chronicle; source: 'llm' | 'fallback'; records: CallRecord[] }> {
   let records: CallRecord[] = [];
@@ -128,21 +144,26 @@ export async function generateChronicle(
           epitaph: string;
           share_card: { headline: string; archetype: Id; ending_family: Id };
         };
-
-        return {
-          chronicle: {
-            title: raw.title,
-            pages: raw.pages,
-            epitaph: raw.epitaph,
-            shareCard: {
-              headline: raw.share_card.headline,
-              archetype: raw.share_card.archetype,
-              endingFamily: raw.share_card.ending_family,
+        if (
+          raw.pages.every((p) => (CHRONICLE_SCENES as readonly string[]).includes(p.scene_id)) &&
+          (ARCHETYPES as readonly string[]).includes(raw.share_card.archetype) &&
+          ENDINGS.includes(raw.share_card.ending_family)
+        ) {
+          return {
+            chronicle: {
+              title: raw.title,
+              pages: raw.pages,
+              epitaph: raw.epitaph,
+              shareCard: {
+                headline: raw.share_card.headline,
+                archetype: raw.share_card.archetype,
+                endingFamily: raw.share_card.ending_family,
+              },
             },
-          },
-          source: 'llm',
-          records,
-        };
+            source: 'llm',
+            records,
+          };
+        }
       }
     }
   }

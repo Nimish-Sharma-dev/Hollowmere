@@ -71,6 +71,7 @@ import {
 } from "./dialogue.ts";
 import { NODE_TOOL } from "./interaction.ts";
 import { HearthAudio } from "./audio.ts";
+import { transportClient } from "./transport.ts";
 import {
   ACTION_LABELS,
   applySettingsToDocument,
@@ -648,7 +649,9 @@ async function showEnding(s: Session) {
       savedNpcIds: [],
       abandonedNpcIds: [],
     };
-    const { legend } = await generateGhostLegend(summary, null);
+    const transport = window.hollowmereStoryTransport;
+    const client = transportClient(transport);
+    const { legend } = await generateGhostLegend(summary, client);
     try {
       localStorage.setItem(
         LEGENDS,
@@ -674,7 +677,7 @@ async function showEnding(s: Session) {
             summary: e.text.join(" "),
           })),
         },
-        null,
+        client,
       )
     ).chronicle;
     persist();
@@ -713,9 +716,17 @@ async function showEnding(s: Session) {
     ctx.fillText(page.heading, 16, 60);
     ctx.fillStyle = "#466144";
     ctx.fillRect(0, 144, 480, 76);
-    const props =
-      bookScenes[page.scene_id as keyof typeof bookScenes] ??
-      bookScenes.village_square;
+    const SCENE_ALIAS: Record<string, keyof typeof bookScenes> = {
+      gate: "gate_arrival",
+      square: "village_square",
+      mill: "forge_interior",
+      hall: "meeting_hall",
+      chapel: "chapel_interior",
+      monument: "cemetery_monument",
+    };
+    const sceneKey =
+      SCENE_ALIAS[page.scene_id] ?? (page.scene_id as keyof typeof bookScenes);
+    const props = bookScenes[sceneKey] ?? bookScenes.village_square;
     for (const prop of props) {
       paintSprite(
         (x, y, w, h, color) => {
@@ -1138,7 +1149,7 @@ function dialogue(id: string) {
           currentDay(s.state),
           s.state.tick,
           s.state.seed,
-          null,
+          transportClient(window.hollowmereStoryTransport),
         );
       }),
     );

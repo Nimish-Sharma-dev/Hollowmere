@@ -1,11 +1,11 @@
 import type { Id } from '../../shared/src/index.ts';
 import type { GameState } from '../../engine/src/state.ts';
 import { Rng, hashSeed } from '../../engine/src/rng.ts';
-import { MONUMENTS } from './schemas.ts';
+import { ARCHETYPES, MONUMENTS, P7A_SCHEMA } from './schemas.ts';
 import type { Archetype } from './bible.ts';
 import type { LlmClient } from './client.ts';
 import type { CallRecord } from './cost.ts';
-import { P7A_SCHEMA } from './schemas.ts';
+import { ENDINGS } from './lore.ts';
 import { validate } from './schema.ts';
 
 export type MonumentType = (typeof MONUMENTS)[number];
@@ -97,7 +97,7 @@ export function fallbackGhostLegend(summary: RunSummary, seed = 42): GhostLegend
 
 export async function generateGhostLegend(
   summary: RunSummary,
-  client: LlmClient | null,
+  client: Pick<LlmClient, 'complete'> | null,
   seed = 42
 ): Promise<{ legend: GhostLegend; source: 'llm' | 'fallback'; records: CallRecord[] }> {
   let records: CallRecord[] = [];
@@ -123,23 +123,29 @@ export async function generateGhostLegend(
           tags: { archetype: Archetype; deed_type: 'kindness' | 'cruelty' | 'sacrifice' | 'folly'; ending_family: string };
           monument_type: MonumentType;
         };
-
-        return {
-          legend: {
-            id: `legend_${summary.runId.slice(0, 8)}`,
-            runId: summary.runId,
-            legendText: out.legend_text,
-            tags: {
-              archetype: out.tags.archetype,
-              deedType: out.tags.deed_type,
-              endingFamily: out.tags.ending_family,
+        const DEED_TYPES = ['kindness', 'cruelty', 'sacrifice', 'folly'] as const;
+        if (
+          (ARCHETYPES as readonly string[]).includes(out.tags.archetype) &&
+          (DEED_TYPES as readonly string[]).includes(out.tags.deed_type) &&
+          ENDINGS.includes(out.tags.ending_family)
+        ) {
+          return {
+            legend: {
+              id: `legend_${summary.runId.slice(0, 8)}`,
+              runId: summary.runId,
+              legendText: out.legend_text,
+              tags: {
+                archetype: out.tags.archetype,
+                deedType: out.tags.deed_type,
+                endingFamily: out.tags.ending_family,
+              },
+              monumentType: out.monument_type,
+              createdAt: new Date().toISOString(),
             },
-            monumentType: out.monument_type,
-            createdAt: new Date().toISOString(),
-          },
-          source: 'llm',
-          records,
-        };
+            source: 'llm',
+            records,
+          };
+        }
       }
     }
   }

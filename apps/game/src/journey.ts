@@ -31,6 +31,7 @@ import { evaluateEnding } from "../../../packages/director/src/endings.ts";
 import type { Chronicle } from "../../../packages/director/src/chronicle.ts";
 import type { PlacedMonument } from "../../../packages/director/src/legends.ts";
 import type { Session } from "./session.ts";
+import { transportClient } from "./transport.ts";
 const prepared = new WeakMap<Session, { key: string; raw: unknown }>();
 export function newJourney() {
   return {
@@ -85,6 +86,10 @@ export function advanceJourney(
             eligible: listEligible(s.state, c),
           })
         : null;
+    const client =
+      typeof window === "undefined"
+        ? null
+        : transportClient(window.hollowmereStoryTransport);
     const out = validated?.output ?? fallbackDirector(input);
     if (out && applyDirectorOutput(s.state, c, out, j.director)) {
       j.notice = out.player_facing_cause;
@@ -98,7 +103,7 @@ export function advanceJourney(
           day,
           s.state.tick,
           s.state.seed,
-          null,
+          client,
         );
     }
     const transport =
@@ -134,7 +139,9 @@ export function advanceJourney(
         day,
         s.state.tick,
         s.state.seed,
-        null,
+        typeof window === "undefined"
+          ? null
+          : transportClient(window.hollowmereStoryTransport),
       );
   };
   for (const event of s.state.eventLog.slice(logBefore))
