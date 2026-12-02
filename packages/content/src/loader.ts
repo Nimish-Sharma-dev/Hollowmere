@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ContentBundle } from '../../shared/src/index.ts';
+import type { DialogueBank } from './dialogue-bank.ts';
 
 const TABLES = ['items', 'recipes', 'nodes', 'enemies', 'structures', 'npcs', 'events'] as const;
 
@@ -32,4 +33,15 @@ export function loadContent(dir: string): ContentBundle {
 
 export function listTables(dir: string): string[] {
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+}
+
+/** The fallback dialogue bank lives beside the other content tables as dialogue.json (npc -> angle -> lines). */
+export function loadDialogueBank(dir: string): DialogueBank {
+  const p = join(dir, 'dialogue.json');
+  if (!existsSync(p)) throw new Error(`content: missing dialogue.json in ${dir}`);
+  try {
+    return JSON.parse(readFileSync(p, 'utf8')) as DialogueBank;
+  } catch (e) {
+    throw new Error(`content: dialogue.json is not valid JSON (${(e as Error).message})`);
+  }
 }

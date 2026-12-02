@@ -1,15 +1,12 @@
 import { readFileSync } from 'node:fs';
 // Usage: node packages/content/scripts/lint.ts [dir]   (default: packages/content/data)
 import { join } from 'node:path';
-import { loadContent, lintContent, coverage, formatCoverage } from '../src/index.ts';
+import { loadContent, loadDialogueBank, lintContent, lintDialogueBank, coverage, formatCoverage, formatDialogueCoverage } from '../src/index.ts';
 
 const dir = process.argv[2] ?? join(import.meta.dirname, '..', 'data');
 const bundle = loadContent(dir);
-const issues = lintContent(bundle);
-const bank = JSON.parse(readFileSync(join(dir,'dialogue.json'),'utf8'));
-for(const id of Object.keys(bundle.npcs)) for(const angle of ['ask','deflect','confess','tease','warn','bargain','gossip','test']) {
-  if(new Set(bank[id]?.[angle] ?? []).size < 6) issues.push({level:'error',where:id,message:'Missing six distinct dialogue lines for '+angle});
-}
+const bank = loadDialogueBank(dir);
+const issues = [...lintContent(bundle), ...lintDialogueBank(bank, Object.keys(bundle.npcs))];
 const storyCards = (file:string, minimum:number) => {
   const cards = JSON.parse(readFileSync(join(dir,file+'.json'),'utf8')) as {id:string}[];
   if (new Set(cards.map(c=>c.id)).size !== cards.length || cards.length < minimum) issues.push({level:'error',where:file,message:'Duplicate ids or insufficient content'});
@@ -29,4 +26,5 @@ console.log('Story coverage: '+secrets.length+' secrets, '+clues.length+' clues,
 for (const i of issues) console.log(`${i.level.toUpperCase().padEnd(7)} ${i.where}: ${i.message}`);
 console.log(`\n${issues.filter((i) => i.level === 'error').length} error(s), ${issues.filter((i) => i.level === 'warning').length} warning(s)\n`);
 console.log(formatCoverage(coverage(bundle)));
+console.log('\n' + formatDialogueCoverage(bank, Object.keys(bundle.npcs).sort()));
 process.exit(issues.some((i) => i.level === 'error') ? 1 : 0);

@@ -180,3 +180,20 @@ test('a state reference stays untouched by a rejected reply (no partial applicat
   assert.equal(r.source, 'fallback');
   assert.deepEqual(c.state, snapshot);
 });
+
+test('fallback dialogue draws from the per-NPC bank, in that NPC\'s voice, for every NPC and angle', async () => {
+  const { fallbackDialogue } = await import('../src/dialogue.ts');
+  const { loadDialogueBank } = await import('../../content/src/loader.ts');
+  const { join } = await import('node:path');
+  const bank = loadDialogueBank(join(import.meta.dirname, '..', '..', 'content', 'data'));
+  const { ANGLES } = await import('../src/schemas.ts');
+  for (const npcId of Object.keys(content.npcs)) {
+    for (const angle of ANGLES) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const out = fallbackDialogue({ content, npcId, angle, seed });
+        const spoken = bank[npcId]![angle]!;
+        assert.ok(spoken.some((l) => out.lines[0]!.includes(l)) && out.lines[0]!.includes(content.npcs[npcId]!.name), `${npcId}/${angle} seed ${seed}: ${out.lines[0]}`);
+      }
+    }
+  }
+});
