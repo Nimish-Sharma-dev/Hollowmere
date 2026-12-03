@@ -706,3 +706,24 @@ test("BUG-008 & BUG-009 regressions: survivalBot survives winter/deep_winter acr
   });
   assert.equal(res.endingFamily, "village_falls");
 });
+
+test("death before crisis resolution overrides a winning tyrant affinity", () => {
+  const input = {
+    state: {
+      village: { hope: 5, fear: 9, hunger: 5, trust: 3, unity: 8 },
+      player: { alive: false },
+      crisisResolved: false,
+    },
+    archetypeScores: {
+      lone_wolf: 0,
+      peacemaker: 0,
+      scavenger: 0,
+      tyrant: 1,
+      shepherd: 0,
+      trickster: 0,
+    },
+  };
+  assert.equal(evaluateEnding(input).endingFamily, "village_falls");
+  input.state.player.alive = true;
+  assert.equal(evaluateEnding(input).endingFamily, "tyrants_peace");
+});

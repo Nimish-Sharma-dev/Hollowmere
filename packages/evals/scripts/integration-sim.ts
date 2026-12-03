@@ -214,8 +214,7 @@ const stanceCounts: Record<Stance, number> = {
 const recentsFallback: RecentRun[] = [];
 const recentsMocked: RecentRun[] = [];
 const allSummaries: RunSummaryRecord[] = [];
-const replayQueue: { trace: SimulationTrace; mode: "fallback" | "mocked" }[] =
-  [];
+const replayQueue: { trace: SimulationTrace; strategy: PersonaStrategy }[] = [];
 
 let fingerprintPassCount = 0;
 let fingerprintChecked = 0;
@@ -343,7 +342,7 @@ async function executeRun(
   }
   pregenUsedTotal += res.pregenUsed;
 
-  // Continuity check without expensive replay on all 1,200 runs; queue first 30 fallback + 30 worst/interesting runs for full replay continuity check
+  // Check every trace and replay the first 40 fallback runs with their original personas.
   const trace: SimulationTrace = {
     seed,
     days: built.bible.crisis.clock_days,
@@ -358,12 +357,8 @@ async function executeRun(
     replay: false,
   });
   totalContinuityViolations += issues.length;
-  if (
-    mode === "fallback" &&
-    strat.policy === survivalBot &&
-    replayQueue.length < 40
-  ) {
-    replayQueue.push({ trace, mode });
+  if (mode === "fallback" && replayQueue.length < 40) {
+    replayQueue.push({ trace, strategy: strat });
   }
 
   // Clone final state to resolve pending dilemmas + archetype drift so ending families reflect real persona choices
@@ -438,6 +433,8 @@ let replayViolations = 0;
 for (const item of replayQueue) {
   const repIssues = await checkRunContinuity(item.trace, content, lore, {
     replay: true,
+    policy: item.strategy.policy,
+    behaviourTags: item.strategy.behaviourTags,
   });
   replayViolations += repIssues.length;
 }
@@ -522,9 +519,10 @@ assert.equal(
 
 const outDir = resolve(import.meta.dirname, "../../../docs/logs/evals");
 mkdirSync(outDir, { recursive: true });
-const mdPath = resolve(outDir, "2026-12-02-integration-sim.md");
+const reportDate = new Date().toISOString().slice(0, 10);
+const mdPath = resolve(outDir, `${reportDate}-integration-sim.md`);
 
-const md = `# Phase 5 Mass Simulation Log (2026-12-02)
+const md = `# Phase 5 Mass Simulation Log (${reportDate})
 
 - **Scope:** ${FALLBACK_RUNS} fallback-only full-clock runs + ${MOCKED_RUNS} mocked-LLM (\`MockProvider\` via \`LlmClient\`) runs = **${FALLBACK_RUNS + MOCKED_RUNS} runs** in ${elapsedSec}s.
 - **Real-LLM Runs (20 target):** **SKIPPED / BLOCKED (BLK-001)** — no server-side API keys (\`ANTHROPIC_API_KEY\` / \`OPENAI_API_KEY\`) or Supabase live credentials are present in the environment.

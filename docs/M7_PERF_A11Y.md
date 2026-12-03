@@ -20,13 +20,13 @@ Measured on the playable 80x60 village with 8 story NPCs, 12 townsfolk residents
 - Disabled collectable bobbing and sparkle updates when `reducedMotion` is enabled.
 
 ### 30-Day Browser Soak Stability (`tests/browser/game.spec.ts` Phase 6)
-Measured across Day 1, Day 15, and Day 30 with offline fallback verification and dist secret scan:
+A single mounted village advanced through the rest and inventory controls. The test started an open-ended run at the chapel with food, checked the displayed day after every in-game day, and verified that the saved player was alive at all three checkpoints. Timing covers the work inside `VillageScene.update()` over each sampling interval. Mobile measurements use a browser viewport with touch emulation.
 
-| Checkpoint | Desktop Avg Frame | Mobile Avg Frame | DOM Nodes | Save Size (`localStorage`) |
+| Checkpoint | Desktop mean update (samples) | Mobile mean update (samples) | DOM nodes on both | Save bytes on both |
 | --- | ---: | ---: | ---: | ---: |
-| Day 1 | 0.965 ms | 0.779 ms | 67 | 2,820 B |
-| Day 15 | 0.975 ms | 0.855 ms | 67 | 17,294 B |
-| Day 30 | 0.953 ms | 0.846 ms | 67 | 28,256 B |
+| Day 1 | 1.119 ms (27) | 1.152 ms (29) | 67 | 3,119 |
+| Day 15 | 0.622 ms (369) | 0.669 ms (316) | 67 | 3,119 |
+| Day 30 | 0.514 ms (348) | 0.560 ms (326) | 67 | 3,106 |
 
 ---
 

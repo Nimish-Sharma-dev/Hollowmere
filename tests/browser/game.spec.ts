@@ -13,13 +13,7 @@ import { personaAnswers } from "../../packages/evals/src/personas.ts";
 import type { RecentRun } from "../../packages/director/src/fingerprint.ts";
 import { profileKeyOf } from "../../packages/director/src/bible.ts";
 import { addItem } from "../../packages/engine/src/inventory.ts";
-import { survivalBot } from "../../packages/engine/src/sim.ts";
 import { currentDay } from "../../packages/engine/src/state.ts";
-import { advance } from "../../packages/engine/src/world.ts";
-import {
-  DILEMMA_TEMPLATES,
-  resolveDilemma,
-} from "../../packages/director/src/dilemmas.ts";
 const content = loadContent(
   fileURLToPath(new URL("../../packages/content/data/", import.meta.url)),
 );
@@ -726,75 +720,98 @@ test("Phase 6: offline fallback play, 30-day session soak stability, save size, 
     );
   }
 
-  // 30-day session soak + offline play test (using explore/endless session without fixed crisis clock)
+  // Start a provisioned endless run. All subsequent time advances through the mounted UI.
   const session = newSession(content, null, 808);
-
-  // Advance simulated ticks across days 1 -> 15 -> 30 with survivalBot and measure browser perf/DOM/save size
+  session.position = { ...LOCATIONS.chapel! };
+  addItem(session.state.player.inventory, content.items.bread!, 60);
   await page.goto("/");
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(session),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
 
-  const metrics: {
-    day: number;
-    avgMs: number;
-    domNodes: number;
-    saveBytes: number;
-  }[] = [];
-  for (const targetDay of [1, 15, 30]) {
-    let steps = 0;
-    while (currentDay(session.state) < targetDay && steps++ < 4000) {
-      for (const dId of [...session.state.pendingDilemmas]) {
-        const tmpl = DILEMMA_TEMPLATES[dId];
-        if (tmpl?.choices[0]) {
-          resolveDilemma(
-            session.state,
-            dId,
-            tmpl.choices[0].id,
-            session.journey.tracker,
-          );
+  const metrics = [];
+  let previousFrames = 0;
+  let previousMs = 0;
+  for (let day = 1; day <= 30; day++) {
+    if (day > 1) {
+      const hunger = await page
+        .locator('meter[aria-label^="hunger"]')
+        .getAttribute("value");
+      if (Number(hunger) < 75) {
+        await page.locator("#inventory").click();
+        await page
+          .locator(".item")
+          .filter({ hasText: "Bread" })
+          .first()
+          .getByRole("button", { name: "Use" })
+          .click();
+        await page.getByRole("button", { name: "Back to village" }).click();
+      }
+      // Batch rest interactions up to one day, stopping immediately at a dilemma.
+      for (let batch = 0; batch < 5; batch++) {
+        await page.locator("#rest").evaluate((rest, target) => {
+          for (let step = 0; step < 20; step++) {
+            if (
+              document
+                .querySelector("#day")
+                ?.textContent?.startsWith("Day " + target + " ") ||
+              rest.closest("[inert]")
+            )
+              break;
+            (rest as HTMLButtonElement).click();
+          }
+        }, day);
+        const dilemma = page
+          .getByRole("dialog")
+          .filter({ hasText: "Village dilemma" });
+        if (await dilemma.isVisible()) {
+          await dilemma.getByRole("button").first().click();
+          continue;
         }
+        break;
       }
-      const a = survivalBot(session.state, content) ?? {
-        type: "wait" as const,
-        ticks: 4,
-      };
-      if (a.type === "gather") {
-        const nodePos = NODES.find((n) => n.id === a.node);
-        if (nodePos) session.position = { x: nodePos.x, y: nodePos.y };
-      } else if (a.type === "near" || a.type === "rest" || a.type === "build") {
-        const camp = Object.values(session.builtAt)[0];
-        if (camp) session.position = { x: camp.x, y: camp.y };
-      }
-      const r = act(session, content, a);
-      if (!r.ok) advance(session.state, content, 4, "idle");
     }
-    expect(session.state.player.alive).toBe(true);
-    session.state.pendingDilemmas = [];
-    session.state.village.hope = Math.max(2, session.state.village.hope);
-    const serialized = saveSession(session);
-    await page.evaluate(
-      (s) => localStorage.setItem("hollowmere.save.v1", s),
-      serialized,
-    );
-    await page.reload();
-    await page.getByRole("button", { name: "Continue saved journey" }).click();
-    await page.keyboard.down("ArrowRight");
-    await page.waitForTimeout(450);
-    await page.keyboard.up("ArrowRight");
+    await expect(page.locator("#day")).toContainText("Day " + day + " ");
+    if (![1, 15, 30].includes(day)) continue;
     await page.locator("#journal").click();
     await page.getByRole("button", { name: "Back to village" }).click();
-
+    await page.locator("#save").click();
+    await expect(page.getByRole("status")).toContainText("Saved");
     const snap = await page.evaluate(() => {
-      const w = window as unknown as {
-        __hollowmerePerf?: { frames: number; totalMs: number; maxMs: number };
-      };
-      const p = w.__hollowmerePerf ?? { frames: 0, totalMs: 0, maxMs: 0 };
-      const save = localStorage.getItem("hollowmere.save.v1") ?? "";
+      const perf = (
+        window as Window & {
+          __hollowmerePerf?: { frames: number; totalMs: number };
+        }
+      ).__hollowmerePerf;
+      if (!perf) throw new Error("Missing scene update samples");
+      const save = localStorage.getItem("hollowmere.save.v1");
+      if (!save) throw new Error("Missing checkpoint save");
       return {
-        avgMs: p.frames > 0 ? Number((p.totalMs / p.frames).toFixed(3)) : 0,
+        frames: perf.frames,
+        totalMs: perf.totalMs,
         domNodes: document.querySelectorAll("*").length,
-        saveBytes: new Blob([save]).size,
+        save,
       };
     });
-    metrics.push({ day: currentDay(session.state), ...snap });
+    const frames = snap.frames - previousFrames;
+    expect(frames).toBeGreaterThan(0);
+    const saved = JSON.parse(snap.save) as typeof session;
+    expect(currentDay(saved.state)).toBe(day);
+    expect(saved.state.player.alive).toBe(true);
+    const avgUpdateMs = (snap.totalMs - previousMs) / frames;
+    expect(avgUpdateMs).toBeLessThan(12);
+    metrics.push({
+      day,
+      frames,
+      avgUpdateMs,
+      domNodes: snap.domNodes,
+      saveBytes: Buffer.byteLength(snap.save),
+    });
+    previousFrames = snap.frames;
+    previousMs = snap.totalMs;
   }
 
   // Exercise offline fallback continuity while browser network is disconnected
@@ -804,7 +821,6 @@ test("Phase 6: offline fallback play, 30-day session soak stability, save size, 
   await page.locator("#save").click();
   await expect(page.getByRole("status")).toContainText("Saved");
   await context.setOffline(false);
-  expect(metrics[2]!.avgMs).toBeLessThan(12);
   expect(metrics[2]!.domNodes).toBeLessThan(400);
   expect(metrics[2]!.domNodes - metrics[0]!.domNodes).toBeLessThan(30); // no DOM leak over 30 days
   expect(metrics[2]!.saveBytes).toBeLessThan(262144); // < 256 KB

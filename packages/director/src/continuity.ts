@@ -7,7 +7,7 @@ import type { RunBible } from './bible.ts';
 import { DILEMMA_TEMPLATES } from './dilemmas.ts';
 import type { Lore } from './lore.ts';
 import { runDirectedGame } from './runtime.ts';
-import type { DecisionLog } from './runtime.ts';
+import type { DecisionLog, DirectedOptions } from './runtime.ts';
 
 export interface SimulationTrace {
   seed: number;
@@ -30,6 +30,8 @@ export interface ContinuityViolation {
 export interface ContinuityOptions {
   /** Replay the seed to verify NPC liveness and flags at exact event ticks (default: true). */
   replay?: boolean;
+  policy?: DirectedOptions['policy'];
+  behaviourTags?: DirectedOptions['behaviourTags'];
 }
 
 export interface ContinuitySummary {
@@ -105,6 +107,8 @@ export async function checkRunContinuity(
       seed: trace.seed,
       days: trace.days,
       bible: trace.bible,
+      policy: opts.policy,
+      behaviourTags: opts.behaviourTags,
       onTick: capture,
     });
     if (replayed.finalHash !== trace.finalHash) {
