@@ -2,9 +2,9 @@ import type { Phase, Season, Weather, VillageStat, ScheduleSlot } from '../../sh
 
 /** All tunable engine constants live here (build plan section 8). */
 export const CONFIG = {
-  /** world ticks per in-game day. 240 ticks * 2.5s = 10 real minutes */
+  /** world ticks per in-game day. 240 ticks at half a second each = 2 real minutes */
   ticksPerDay: 240,
-  tickSeconds: 2.5,
+  tickSeconds: 0.5,
   /** first tick (of the day) of each phase */
   phaseStarts: { morning: 0, day: 60, evening: 144, night: 192 } as Record<Phase, number>,
   daysPerSeason: 8,

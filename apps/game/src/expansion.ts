@@ -24,6 +24,9 @@ export const NEW_BUILDINGS: Record<string, Point> = {
 export const RESIDENTS = [
   {
     id: "nella",
+    topic: "Where can I find food?",
+    reply:
+      "Look for berries beside the old gate. Pick them, then open your satchel to eat.",
     name: "Nella",
     job: "Baker",
     home: { x: 52.5, y: 9.5 },
@@ -32,6 +35,9 @@ export const RESIDENTS = [
   },
   {
     id: "osric",
+    topic: "Where do you get timber?",
+    reply:
+      "Take an axe to the marked trees in the old village. These roof beams started out there.",
     name: "Osric",
     job: "Carpenter",
     home: { x: 60.5, y: 9.5 },
@@ -40,6 +46,8 @@ export const RESIDENTS = [
   },
   {
     id: "lina",
+    topic: "How do I wear a coat?",
+    reply: "Open your satchel and equip it. Folded wool keeps nobody warm.",
     name: "Lina",
     job: "Weaver",
     home: { x: 68.5, y: 9.5 },
@@ -48,6 +56,8 @@ export const RESIDENTS = [
   },
   {
     id: "fen",
+    topic: "Where are the berry bushes?",
+    reply: "Head back to the old gate. Look for the berries just west of it.",
     name: "Fen",
     job: "Gardener",
     home: { x: 52.5, y: 17.5 },
@@ -56,6 +66,8 @@ export const RESIDENTS = [
   },
   {
     id: "sable",
+    topic: "How do I reach the well?",
+    reply: "Follow the market road west. The well is where the old paths meet.",
     name: "Sable",
     job: "Potter",
     home: { x: 60.5, y: 17.5 },
@@ -64,6 +76,9 @@ export const RESIDENTS = [
   },
   {
     id: "orin",
+    topic: "Where can I rest?",
+    reply:
+      "Try the old chapel or the mill. Get close before you settle down to rest.",
     name: "Orin",
     job: "Innkeeper",
     home: { x: 68.5, y: 17.5 },
@@ -72,6 +87,9 @@ export const RESIDENTS = [
   },
   {
     id: "mira",
+    topic: "Can I cut the orchard trees?",
+    reply:
+      "Leave these saplings another year. Take your axe to a marked oak in the old village.",
     name: "Mira",
     job: "Orchard keeper",
     home: { x: 14.5, y: 42.5 },
@@ -80,6 +98,9 @@ export const RESIDENTS = [
   },
   {
     id: "hugh",
+    topic: "Is this the working mill?",
+    reply:
+      "This is the granary. Go north to the old mill if you want to find Tobin at work.",
     name: "Hugh",
     job: "Miller",
     home: { x: 24.5, y: 42.5 },
@@ -88,6 +109,9 @@ export const RESIDENTS = [
   },
   {
     id: "tess",
+    topic: "What should I carry for hunger?",
+    reply:
+      "Bread travels well. Berries will do in a pinch. Use either from your satchel.",
     name: "Tess",
     job: "Herbalist",
     home: { x: 34.5, y: 42.5 },
@@ -96,6 +120,9 @@ export const RESIDENTS = [
   },
   {
     id: "rowan",
+    topic: "What do you hear?",
+    reply:
+      "A low hum by the hives. I can tell which box is busiest without lifting the lid.",
     name: "Rowan",
     job: "Beekeeper",
     home: { x: 14.5, y: 51.5 },
@@ -104,6 +131,9 @@ export const RESIDENTS = [
   },
   {
     id: "elva",
+    topic: "What do my hems tell you?",
+    reply:
+      "Mud on the inside of the seam. You walked a wet road before you came here.",
     name: "Elva",
     job: "Seamstress",
     home: { x: 24.5, y: 51.5 },
@@ -112,6 +142,9 @@ export const RESIDENTS = [
   },
   {
     id: "jory",
+    topic: "Which way to the old village?",
+    reply:
+      "Follow the lane north from the cottages. It takes you back through the old gate.",
     name: "Jory",
     job: "Farmhand",
     home: { x: 34.5, y: 51.5 },

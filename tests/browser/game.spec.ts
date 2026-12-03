@@ -38,6 +38,13 @@ test("title, movement, gather, satchel and exact saved continuation", async ({
   await expect(page.getByRole("status")).toContainText("Gathered");
   await page.locator("#inventory").click();
   await expect(page.getByRole("dialog")).toContainText("Berries");
+  await expect(page.locator("#objective")).toContainText("Eat berries");
+  await page
+    .locator(".item")
+    .filter({ hasText: "Berries" })
+    .getByRole("button", { name: "Use" })
+    .click();
+  await expect(page.locator("#objective")).toContainText("Opening complete");
   await page.getByRole("button", { name: "Back to village" }).click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -51,6 +58,9 @@ test("title, movement, gather, satchel and exact saved continuation", async ({
   expect(
     await page.evaluate(() => localStorage.getItem("hollowmere.save.v1")),
   ).toBe(before);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.getByRole("button", { name: "Rest until morning" }).click();
+  await expect(page.locator("#objective")).toContainText("Day 2");
   await page.screenshot({
     path: `artifacts/${info.project.name}-village.png`,
     fullPage: true,
@@ -176,6 +186,23 @@ test("craft, speak to an NPC and survive a full day without a model", async ({
   await page.getByRole("button", { name: "Back to village" }).click();
   await page.locator("#interact").click();
   await expect(page.getByRole("dialog")).toContainText("Maren");
+  const conversation = page.getByRole("dialog");
+  await expect(conversation.locator(".choices button:visible")).toHaveCount(2);
+  await conversation
+    .getByRole("button", { name: "Ask about the forge" })
+    .click();
+  await expect(conversation.locator(".player-choice")).toHaveText(
+    "Ask about the forge",
+  );
+  await expect(conversation).toContainText("workbench");
+  await expect(
+    conversation.getByRole("button", { name: "Ask about the forge" }),
+  ).toHaveCount(0);
+  await conversation.getByText("Take action", { exact: true }).click();
+  await conversation.getByRole("button", { name: "Give 1 bread" }).click();
+  await expect(conversation).toContainText(
+    "Your bread is gratefully accepted.",
+  );
   await page.getByRole("button", { name: "Leave conversation" }).click();
   for (let i = 0; i < 20; i++) {
     await page.getByRole("button", { name: "Rest", exact: true }).click();
@@ -352,6 +379,10 @@ test("expanded village is traversable and new residents can be spoken to", async
   await expect(page.locator("#prompt")).toContainText("Nella");
   await page.locator("#interact").click();
   await expect(page.getByRole("dialog")).toContainText("Warm ovens");
+  await page.getByRole("button", { name: "Where can I find food?" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "berries beside the old gate",
+  );
   await page.getByRole("button", { name: "Back to village" }).click();
   await page.keyboard.down("ArrowDown");
   await page.waitForTimeout(250);

@@ -17,6 +17,7 @@ import { SEASONS, WEATHERS } from "../../../packages/shared/src/index.ts";
 
 export interface Session {
   journey: ReturnType<typeof newJourney>;
+  objective?: "gather" | "eat" | "meet";
   version: 1;
   state: GameState;
   position: Point;
@@ -71,6 +72,7 @@ export function newSession(
   }
   const session: Session = {
     journey: newJourney(),
+    objective: setup ? "meet" : "gather",
     version: 1,
     state,
     position,
@@ -107,6 +109,20 @@ export function act(s: Session, content: ContentBundle, action: Action) {
   const dayBefore = currentDay(s.state),
     logBefore = s.state.eventLog.length;
   const result = perform(s.state, content, action);
+  if (
+    result.ok &&
+    s.objective === "gather" &&
+    action.type === "gather" &&
+    NODES.some((n) => n.id === action.node && n.def === "berry_bush")
+  )
+    s.objective = "eat";
+  if (
+    result.ok &&
+    s.objective === "eat" &&
+    action.type === "use" &&
+    action.item === "berries"
+  )
+    delete s.objective;
   if (result.ok && action.type === "build")
     for (const building of s.state.structures)
       if (!s.builtAt[building.id]) s.builtAt[building.id] = { ...s.position };

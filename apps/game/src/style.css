@@ -647,3 +647,52 @@ body:has(#overlay:not(:empty)) #notice {
   padding: 4px 10px;
   font-size: 11px;
 }
+#objective {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(290px, calc(100vw - 132px));
+  padding: 12px 14px;
+  border: 1px solid #a99564;
+  border-left: 4px solid #f5c568;
+  background: #142d32f5;
+  color: #fff1cb;
+}
+#mission-step {
+  color: #f5c568;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+#mission-title {
+  display: block;
+  margin-top: 5px;
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1.25;
+}
+#next-morning {
+  margin-top: 9px;
+  min-height: 36px;
+  font-size: 14px;
+}
+@media (max-height: 540px) {
+  #objective {
+    width: min(280px, calc(100vw - 252px));
+    padding: 6px 10px;
+  }
+}
+body:has(#overlay:not(:empty)) #objective {
+  display: none;
+}
+.player-choice {
+  color: #f5d88b;
+  border-left: 2px solid currentColor;
+  padding-left: 10px;
+}
+.conversation-actions {
+  margin: 12px 0;
+}
+.conversation-actions summary {
+  cursor: pointer;
+  padding: 8px 0;
+}

@@ -1,3 +1,4 @@
+import { CONFIG } from "../../../packages/engine/src/config.ts";
 import { RESIDENTS, residentPosition } from "./expansion.ts";
 import Phaser from "phaser";
 import { paintVillage } from "./map-art.ts";
@@ -476,8 +477,8 @@ export class VillageScene extends Phaser.Scene {
         );
         syncNearby(s, content);
         this.tickElapsed += Math.min(delta, 100);
-        if (this.tickElapsed >= 2500) {
-          this.tickElapsed -= 2500;
+        if (this.tickElapsed >= CONFIG.tickSeconds * 1000) {
+          this.tickElapsed -= CONFIG.tickSeconds * 1000;
           h.worldTick();
         }
       }

@@ -8,7 +8,7 @@ test('day and tick-of-day arithmetic', () => {
   assert.equal(dayOf(240), 2);
   assert.equal(tickOfDay(245), 5);
   assert.equal(startTickOfDay(3), 480);
-  assert.equal(CONFIG.ticksPerDay * CONFIG.tickSeconds, 600); // a day is 10 real minutes
+  assert.equal(CONFIG.ticksPerDay * CONFIG.tickSeconds, 120); // a day is 2 real minutes
 });
 
 test('phase boundaries', () => {

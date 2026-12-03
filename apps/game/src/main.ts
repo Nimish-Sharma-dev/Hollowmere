@@ -1,3 +1,4 @@
+import { CONFIG } from "../../../packages/engine/src/config.ts";
 import bookScenes from "../../../assets/chronicle-scenes.json" with { type: "json" };
 import { processEventMemories } from "../../../packages/director/src/memory.ts";
 import { paintSprite } from "./map-art.ts";
@@ -66,7 +67,9 @@ import { NODES, distance, LOCATIONS } from "./world.ts";
 import {
   dialogueOptions,
   npcStatus,
-  speak,
+  greeting,
+  topicReply,
+  workLabel,
   stageDirection,
 } from "./dialogue.ts";
 import { NODE_TOOL } from "./interaction.ts";
@@ -380,6 +383,7 @@ function title() {
   pausedByUser = false;
   $("toolbar").hidden = true;
   $("hud").hidden = true;
+  $("objective").hidden = true;
   $("day").textContent = "A fire. A stranger. A beginning.";
   const el = panel("Hollowmere", "The road ends here");
   el.classList.add("title-panel");
@@ -387,9 +391,13 @@ function title() {
   const choices = document.createElement("div");
   choices.className = "choices";
   choices.append(
-    button("Begin your story", () => rules(() => prelude({}, 0)), "primary"),
+    button(
+      "Begin your story",
+      () => firstStep(true, () => prelude({}, 0)),
+      "primary",
+    ),
     button("Explore without the prelude", () =>
-      rules(() => {
+      firstStep(false, () => {
         launch(newSession(content, null, 42));
         setNotice(
           "Find berries beside the gate. E gathers; the satchel holds your food.",
@@ -426,6 +434,24 @@ function title() {
     "A small survival story about what we owe each other.",
     "quiet",
   );
+}
+function firstStep(story: boolean, next: () => void) {
+  const el = panel(
+    story ? "Meet the stranger" : "Find your first meal",
+    "Getting started",
+  );
+  paragraph(
+    el,
+    story
+      ? "Answer the stranger at the campfire. When you arrive, speak to a villager to find your bearings."
+      : "Walk left from the village gate to the berry bush. Choose Interact to gather berries, then eat them from your satchel.",
+  );
+  paragraph(
+    el,
+    "Move with the arrows or WASD. Press E or tap Interact when you are close.",
+    "quiet",
+  );
+  el.append(button("Got it, let's go", next, "primary"), button("Back", title));
 }
 /** The rules, shown before a new journey begins (and from the title screen any time). */
 function rules(next: () => void, back: () => void = title) {
@@ -861,6 +887,34 @@ const STAT_GLYPH: Record<string, string> = {
 function refresh() {
   const s = host.session;
   if (!s) return;
+  const objective = $("objective");
+  objective.hidden = !!host.combat;
+  const day = currentDay(s.state);
+  const step =
+    s.objective === "gather"
+      ? "Mission 1 of 2"
+      : s.objective === "eat"
+        ? "Mission 2 of 2"
+        : s.objective === "meet"
+          ? "Arrival mission"
+          : day === 1
+            ? "Opening complete"
+            : "Village life";
+  $("mission-step").textContent = "Day " + day + " · " + step;
+  const mission =
+    s.objective === "meet"
+      ? "Speak to a villager"
+      : s.objective === "eat"
+        ? "Eat berries from your satchel"
+        : s.objective === "gather"
+          ? "Gather berries near the village gate"
+          : day === 1
+            ? "Keep exploring or start day 2"
+            : "Explore or rest until morning";
+  if ($("mission-title").textContent !== mission)
+    $("mission-title").textContent = mission;
+  $("next-morning").hidden = !!s.objective;
+  ($("next-morning") as HTMLButtonElement).disabled = pausedByUser;
   updateDaily(s);
   $("day").textContent =
     `Day ${currentDay(s.state)} · ${currentPhase(s.state)} · ${currentSeason(s.state)} · ${s.state.weather}`;
@@ -968,11 +1022,17 @@ function interact() {
   if (resident) {
     const el = panel(resident.name, resident.job);
     host.talkingTo = resident.id;
-    paragraph(el, resident.line);
-    paragraph(
-      el,
-      "East: market and gardens. South: cottages and orchards. West: the old village.",
-      "quiet",
+    if (s.objective === "meet") delete s.objective;
+    const question = paragraph(el, "", "player-choice");
+    question.hidden = true;
+    const reply = paragraph(el, resident.line);
+    reply.setAttribute("aria-live", "polite");
+    el.append(
+      button(resident.topic, () => {
+        question.textContent = resident.topic;
+        question.hidden = false;
+        reply.textContent = resident.reply;
+      }),
     );
     el.append(button("Back to village", close));
     return;
@@ -1004,10 +1064,19 @@ function dialogue(id: string) {
   const card = content.npcs[id]!;
   const el = panel(card.name, card.title ?? "Villager");
   host.talkingTo = id;
-  paragraph(el, npcStatus(s, content, id), "quiet");
+  if (s.objective === "meet") delete s.objective;
+  const status = paragraph(el, npcStatus(s, content, id), "quiet");
+  const hello = greeting(s, id);
   const beat = stageDirection(s, content, id);
   if (beat) paragraph(el, beat, "beat");
-  const line = paragraph(el, speak(s, content, id));
+  const selected = paragraph(el, "", "player-choice");
+  selected.hidden = true;
+  const line = paragraph(el, hello);
+  line.setAttribute("aria-live", "polite");
+  function select(label: string) {
+    selected.textContent = label;
+    selected.hidden = false;
+  }
   function recordQuote() {
     s.journey.quotes = [
       ...s.journey.quotes.filter((q) => q.npcId !== id),
@@ -1015,7 +1084,7 @@ function dialogue(id: string) {
     ];
   }
   recordQuote();
-  function requestReply(angle: DialogueContext["angle"]) {
+  function requestReply(angle: DialogueContext["angle"], topic = "") {
     const transport = window.hollowmereStoryTransport;
     if (s.setup && transport) {
       const ctx: DialogueContext = {
@@ -1024,7 +1093,11 @@ function dialogue(id: string) {
         bible: s.setup.bible,
         npcId: id,
         angle,
-        intent: "greet",
+        intent: !topic
+          ? "greet"
+          : angle === "bargain" || angle === "gossip"
+            ? angle
+            : "ask",
         seed: s.state.seed,
         clueGateOpen:
           currentDay(s.state) >= Math.ceil(s.setup.bible.crisis.clock_days / 2),
@@ -1033,7 +1106,7 @@ function dialogue(id: string) {
       line.dataset.turn = turn;
       void transport
         .complete("P4", {
-          ...buildVars(ctx, ""),
+          ...buildVars(ctx, topic),
           memory_facts: s.journey.memory.memories[id]?.map((m) => m.fact) ?? [],
           rumors_known: s.journey.memory.activeRumors
             .filter((r) => r.originNpcId === id || r.spreadsTo.includes(id))
@@ -1049,6 +1122,7 @@ function dialogue(id: string) {
           const out = raw as DialogueOutput;
           if (checkDialogue(out, ctx).length) return;
           applyDialogue(ctx, out);
+          status.textContent = npcStatus(s, content, id);
           line.textContent = out.lines.join(" ");
           recordQuote();
           if (
@@ -1066,41 +1140,77 @@ function dialogue(id: string) {
   // what you can say depends on who this is, what they are doing, the hour and their trust
   const choices = document.createElement("div");
   choices.className = "choices";
-  for (const option of dialogueOptions(s, content, id))
-    choices.append(
-      button(option.label, () => {
-        line.textContent = speak(s, content, id, option.angle);
-        recordQuote();
-        const journal = s.journey.memory.journal;
-        if (
-          s.setup &&
-          (option.angle === "ask" || option.angle === "confess") &&
-          currentDay(s.state) >= Math.ceil(s.setup.bible.crisis.clock_days / 2)
-        ) {
-          const clue = s.setup.bible.secrets
-            .filter((secret) => secret.holder_npc_id === id)
-            .flatMap((secret) => secret.clue_ids)
-            .find(
-              (key) =>
-                s.state.plantedClues.includes(key) &&
-                !journal.discoveredClues.includes(key),
-            );
-          if (clue) {
-            journal.discoveredClues.push(clue);
-            paragraph(el, makeLore().clues[clue]!.text, "quiet");
-          }
-        }
-        requestReply(option.angle);
-      }),
+  const heard = new Set<string>();
+  function showTopics() {
+    choices.replaceChildren();
+    const remaining = dialogueOptions(s, content, id).filter(
+      (option) => !heard.has(option.angle),
     );
+    for (const option of remaining.slice(0, 2))
+      choices.append(
+        button(option.label, () => {
+          select(option.label);
+          heard.add(option.angle);
+          line.textContent = topicReply(id, option.angle);
+          recordQuote();
+          const journal = s.journey.memory.journal;
+          if (
+            s.setup &&
+            (option.angle === "ask" || option.angle === "confess") &&
+            currentDay(s.state) >=
+              Math.ceil(s.setup.bible.crisis.clock_days / 2)
+          ) {
+            const clue = s.setup.bible.secrets
+              .filter((secret) => secret.holder_npc_id === id)
+              .flatMap((secret) => secret.clue_ids)
+              .find(
+                (key) =>
+                  s.state.plantedClues.includes(key) &&
+                  !journal.discoveredClues.includes(key),
+              );
+            if (clue) {
+              journal.discoveredClues.push(clue);
+              paragraph(el, makeLore().clues[clue]!.text, "quiet");
+            }
+          }
+          requestReply(option.angle, option.label);
+          showTopics();
+          if (
+            option.angle === "bargain" &&
+            ["maren", "tobin", "edda", "voss"].includes(id)
+          ) {
+            actions.open = true;
+            actionButtons.querySelector("button")?.focus();
+          } else (choices.querySelector("button") ?? actionsToggle).focus();
+        }),
+      );
+  }
+  showTopics();
+  const actions = document.createElement("details");
+  actions.className = "conversation-actions";
+  const actionsToggle = document.createElement("summary");
+  actionsToggle.textContent = "Take action";
+  actions.append(actionsToggle);
+  const actionButtons = document.createElement("div");
+  actionButtons.className = "choices";
+  actions.append(actionButtons);
   for (const verb of [
     "Help",
     "Gift bread",
     "Threaten",
     "Steal food",
   ] as const) {
-    choices.append(
-      button(verb, () => {
+    const label =
+      verb === "Help"
+        ? workLabel(id) + " (4 ticks)"
+        : verb === "Gift bread"
+          ? "Give 1 bread"
+          : verb;
+    actionButtons.append(
+      button(label, () => {
+        select(label);
+        actions.open = false;
+        actionsToggle.focus();
         line.dataset.turn = String(Number(line.dataset.turn ?? 0) + 1);
         if (
           verb === "Gift bread" &&
@@ -1140,6 +1250,8 @@ function dialogue(id: string) {
               : verb === "Threaten"
                 ? "They take a step back."
                 : "You slip a loaf into your satchel.";
+        status.textContent = npcStatus(s, content, id);
+        showTopics();
         void processEventMemories(
           line.textContent,
           [id],
@@ -1154,7 +1266,7 @@ function dialogue(id: string) {
       }),
     );
   }
-  el.append(choices, button("Leave conversation", close));
+  el.append(choices, actions, button("Leave conversation", close));
 }
 function inventory() {
   const s = host.session;
@@ -1249,13 +1361,34 @@ $("craft").onclick = () => crafting();
 $("save").onclick = persist;
 $("settings").onclick = () => openSettings(close);
 $("pause").onclick = togglePause;
+$("next-morning").onclick = () => {
+  const s = host.session;
+  if (!s || modal || host.combat || pausedByUser || s.objective) return;
+  const morning = currentDay(s.state) * CONFIG.ticksPerDay;
+  const health = s.state.player.stats.health;
+  while (
+    s.state.tick < morning &&
+    s.state.player.alive &&
+    !checkEnding(s) &&
+    !s.state.pendingDilemmas.some((id) => DILEMMA_TEMPLATES[id])
+  ) {
+    const result = act(s, content, { type: "rest", ticks: 1 });
+    if (!result.ok || s.state.player.stats.health < Math.min(health, 25)) break;
+  }
+  setNotice(
+    s.state.tick >= morning
+      ? "Morning has come to Hollowmere."
+      : s.state.player.stats.health < Math.min(health, 25)
+        ? "Rest interrupted. Check your health and find shelter."
+        : "Something in the village needs your attention.",
+  );
+  refresh();
+};
 $("rest").onclick = () => {
   if (host.session && !modal && !host.combat) {
     act(host.session, content, { type: "rest", ticks: 12 });
     refresh();
-    setNotice(
-      "You rest for half an hour. Shelter and a fire keep the cold away.",
-    );
+    setNotice("You take a short rest. Shelter and a fire keep the cold away.");
   }
 };
 $("title").onclick = () => {
