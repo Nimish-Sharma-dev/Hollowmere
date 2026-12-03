@@ -260,7 +260,8 @@ export function evaluateEnding(input: EndingEvaluationInput): EndingEvaluationRe
 
   // 6. Scarred Survival
   affinities.scarred_survival += 10;
-  if (player.alive && village.hope >= 2.5 && village.hope <= 7.0) affinities.scarred_survival += 20;
+  // A surviving village can still be scarred by a breakdown in unity despite high hope.
+  if (player.alive && village.hope >= 2.5 && (village.hope <= 7.0 || village.unity <= 2)) affinities.scarred_survival += 20;
   if (aliveRatio > 0.4 && aliveRatio < 0.9) affinities.scarred_survival += 25;
   if (village.fear >= 3.5 || village.hunger >= 4.0) affinities.scarred_survival += 15;
   affinities.scarred_survival += village.hope * 1.5 + (10 - Math.abs(village.trust - 5)) * 1.5 + village.fear * 1.0;
@@ -279,6 +280,9 @@ export function evaluateEnding(input: EndingEvaluationInput): EndingEvaluationRe
       chosenEnding = e;
     }
   }
+
+  // Death before the crisis is resolved takes precedence over narrative affinities.
+  if (!player.alive && !crisisResolved) chosenEnding = 'village_falls';
 
   const titleReveal = generateTitleReveal(dom, chosenEnding);
 

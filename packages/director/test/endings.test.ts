@@ -216,3 +216,15 @@ test('evaluateEnding evaluates scarred_survival for bittersweet endurance throug
   assert.equal(res.villageCondition, 'scarred');
   assert.equal(res.titleReveal.epithet, 'The Scrap Warden');
 });
+
+test('a hopeful village that survives with fractured unity can earn scarred survival', () => {
+  const result = evaluateEnding({
+    state: {
+      village: { hope: 10, fear: 6.4, hunger: 6, trust: 3, unity: 1 },
+      player: { alive: true },
+      crisisResolved: true,
+    },
+    archetypeScores: { shepherd: 1, scavenger: 0, peacemaker: 0, trickster: 0, tyrant: 0, lone_wolf: 0 },
+  });
+  assert.equal(result.endingFamily, 'scarred_survival');
+});
