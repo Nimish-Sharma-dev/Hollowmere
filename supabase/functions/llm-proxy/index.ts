@@ -76,7 +76,10 @@ Deno.serve(async (req: Request) => {
   const { data: run } = await db.from('runs').select('id').eq('id', body?.run_id).eq('player_id', playerId).maybeSingle();
   if (!run) return json({ status: 'rejected', reason: 'bad_request', detail: 'unknown run' }, 403);
 
-  const setup = providerFromEnv((name) => Deno.env.get(name));
+  const setup = providerFromEnv((name) => Deno.env.get(name), {
+    ollamaFallback: true,
+    onSwitch: (ev) => console.warn(`llm-proxy: switching ${ev.from} -> ${ev.to} (${ev.reason})`),
+  });
   if ('error' in setup) {
     // not configured: behave like the kill switch for the player, but say why in the function logs (Dashboard > Edge Functions > llm-proxy > Logs)
     console.error(`llm-proxy: model not configured: ${setup.error}`);

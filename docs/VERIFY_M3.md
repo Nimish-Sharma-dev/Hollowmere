@@ -72,6 +72,16 @@ The adapter supports two providers. `LLM_PROVIDER` picks one (default `anthropic
    If it still fails, send me the `call:` lines and the failure line (never the key).
 5. Real prices: copy them from OpenAI's pricing page (USD per million tokens) into `pricing.json` exactly as in Part 2A step 5, using your model id, then run `npm run cost -- --days 12 --budget 50 --model YOUR_MODEL_ID --pricing pricing.json`. OpenAI usually reports cached input separately; the adapter splits it out so it is priced at `cachedPerM`.
 
+### Part 2C: Local 4B Ollama & Automatic OpenAI Failover
+
+When `LLM_PROVIDER=openai` encounters an API outage, timeout, HTTP 401/429/5xx error, or missing key in `llm-proxy`, `llm-smoke`, or `divergence`, the adapter automatically replaces it with the local **4B Ollama** model (`gemma3:4b` at `http://127.0.0.1:11434` by default, $0.00 recorded cost). After `OLLAMA_RECOVERY_MS` (default `30000` ms), the next request re-probes OpenAI and shifts back to OpenAI automatically as soon as the API works again.
+
+- Force local Ollama directly (no API key required):
+  `LLM_PROVIDER=ollama OLLAMA_MODEL=gemma3:4b OLLAMA_BASE_URL=http://127.0.0.1:11434 pnpm llm:smoke`
+- Explicit hybrid mode (`FailoverProvider`):
+  `LLM_PROVIDER=openai-ollama OPENAI_API_KEY=... LLM_MODEL=gpt-4o-mini OLLAMA_MODEL=gemma3:4b pnpm llm:smoke`
+- Opt out of local Ollama failover: set `OLLAMA_FALLBACK=0`.
+
 
 ## Part 3: deploy the proxy to Supabase
 

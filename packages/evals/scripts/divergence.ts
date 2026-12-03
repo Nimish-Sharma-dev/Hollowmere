@@ -28,7 +28,9 @@ let client: LlmClient | undefined,
   capped: CappedProvider | undefined,
   transport: StoryTransport | undefined;
 if (live) {
-  const provider = providerFromEnv((k) => process.env[k]),
+  const provider = providerFromEnv((k) => process.env[k], {
+      ollamaFallback: true,
+    }),
     pricing = pricingFromEnv((k) => process.env[k]);
   if ("error" in provider || !pricing || !process.argv.includes("--max-usd"))
     throw new Error(

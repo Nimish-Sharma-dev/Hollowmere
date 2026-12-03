@@ -3,7 +3,10 @@
 // ONE tiny real call (prompt P6, about 100 output tokens) to prove your key, model and the adapter work.
 import { LlmClient, providerFromEnv } from '../src/index.ts';
 
-const setup = providerFromEnv((name) => process.env[name]);
+const setup = providerFromEnv((name) => process.env[name], {
+  ollamaFallback: true,
+  onSwitch: (ev) => console.warn(`llm-smoke: switching ${ev.from} -> ${ev.to} (${ev.reason})`),
+});
 if ('error' in setup) {
   console.error(`${setup.error}. Set LLM_MODEL and the key for your provider (LLM_PROVIDER=openai needs OPENAI_API_KEY; the default, anthropic, needs ANTHROPIC_API_KEY).`);
   process.exit(2);
