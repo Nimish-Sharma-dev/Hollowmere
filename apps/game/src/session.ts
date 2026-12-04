@@ -1,3 +1,11 @@
+import type { StoryRecord } from "./chapters.ts";
+import {
+  missionNpc,
+  openingContact,
+  recordDeed,
+  type DailyMission,
+} from "./missions.ts";
+import { roomWalkable, shelterDoors } from "./interiors.ts";
 import type { ContentBundle } from "../../../packages/shared/src/index.ts";
 import { perform } from "../../../packages/engine/src/actions.ts";
 import type { Action } from "../../../packages/engine/src/actions.ts";
@@ -17,6 +25,10 @@ import { SEASONS, WEATHERS } from "../../../packages/shared/src/index.ts";
 
 export interface Session {
   journey: ReturnType<typeof newJourney>;
+  interior?: { id: string; position: Point };
+  dailyMission?: DailyMission;
+  storyHistory?: StoryRecord[];
+  lastHearthMeal?: number;
   objective?: "gather" | "eat" | "meet";
   version: 1;
   state: GameState;
@@ -61,18 +73,10 @@ export function newSession(
     } as const;
     state.weather =
       weather[setup.bible.start.weather_season_id as keyof typeof weather];
-    const host =
-      setup.bible.cast_roles.find((c) =>
-        setup.bible.opening_narration.includes(c.first_impression_line),
-      ) ??
-      setup.bible.cast_roles.find(
-        (c) => c.npc_id === setup.seedDraw.spotlight_npc,
-      )!;
-    state.npcs[host.npc_id]!.override = { location, untilTick: 24 };
+    state.npcs[openingContact(setup)]!.override = { location, untilTick: 24 };
   }
   const session: Session = {
     journey: newJourney(),
-    objective: setup ? "meet" : "gather",
     version: 1,
     state,
     position,
@@ -80,10 +84,18 @@ export function newSession(
     talkCounts: {},
     builtAt: {},
   };
+  if (!setup) session.objective = "gather";
   syncNearby(session, content);
   return session;
 }
 export function syncNearby(s: Session, content: ContentBundle) {
+  if (s.interior) {
+    perform(s.state, content, {
+      type: "near",
+      tags: ["fire", "shelter", "heated_room"],
+    });
+    return;
+  }
   const tags: string[] = [];
   if (distance(s.position, LOCATIONS.forge!) < 2) tags.push("workshop", "fire");
   if (
@@ -101,6 +113,8 @@ export function syncNearby(s: Session, content: ContentBundle) {
 }
 export function act(s: Session, content: ContentBundle, action: Action) {
   syncNearby(s, content);
+  if (s.interior && (action.type === "build" || action.type === "gather"))
+    return { ok: false, reason: "Go outside first." } as const;
   if (action.type === "gather") {
     const n = NODES.find((n) => n.id === action.node);
     if (!n || distance(s.position, n) > 1.8)
@@ -123,6 +137,15 @@ export function act(s: Session, content: ContentBundle, action: Action) {
     action.item === "berries"
   )
     delete s.objective;
+  if (result.ok && s.setup && currentDay(s.state) === dayBefore) {
+    if (action.type === "gather") {
+      const resource = s.state.nodes[action.node]?.def;
+      if (resource === "berry_bush") recordDeed(s, "berries");
+      if (resource === "oak_tree") recordDeed(s, "wood");
+    }
+    if (action.type === "rest" && action.ticks > 1 && s.interior)
+      recordDeed(s, "rest");
+  }
   if (result.ok && action.type === "build")
     for (const building of s.state.structures)
       if (!s.builtAt[building.id]) s.builtAt[building.id] = { ...s.position };
@@ -138,10 +161,16 @@ export function act(s: Session, content: ContentBundle, action: Action) {
   return result;
 }
 export function nearbyNpcs(s: Session, content: ContentBundle) {
-  return Object.keys(s.state.npcs).filter((id) => {
-    const loc = npcLocation(s.state, content, id);
-    return loc && LOCATIONS[loc] && distance(s.position, LOCATIONS[loc]!) < 2.5;
-  });
+  if (s.interior) return [];
+  const target = missionNpc(s);
+  return Object.keys(s.state.npcs)
+    .sort((a, b) => Number(b === target) - Number(a === target))
+    .filter((id) => {
+      const loc = npcLocation(s.state, content, id);
+      return (
+        loc && LOCATIONS[loc] && distance(s.position, LOCATIONS[loc]!) < 2.5
+      );
+    });
 }
 export function saveSession(s: Session): string {
   return JSON.stringify({ ...s, state: JSON.parse(serialize(s.state)) });
@@ -248,6 +277,62 @@ export function loadSession(text: string, content: ContentBundle): Session {
     if (!NODES.some((n) => n.id === id && n.def === s.state.nodes[id]!.def))
       throw new Error("Unknown resource");
   s.journey = { ...newJourney(), ...s.journey };
+  if (
+    s.interior &&
+    (!shelterDoors(s).some(([id]) => id === s.interior!.id) ||
+      !s.interior.position ||
+      !roomWalkable(s.interior.id, s.interior.position))
+  )
+    invalid();
+  if (
+    s.lastHearthMeal !== undefined &&
+    (!Number.isInteger(s.lastHearthMeal) ||
+      s.lastHearthMeal < 1 ||
+      s.lastHearthMeal > currentDay(s.state))
+  )
+    invalid();
+  if (
+    s.dailyMission &&
+    (!["provisions", "firewood", "refuge", "accounts"].includes(
+      s.dailyMission.path,
+    ) ||
+      !["provisions", "firewood", "refuge", "accounts"].includes(
+        s.dailyMission.next,
+      ) ||
+      !Number.isInteger(s.dailyMission.step) ||
+      s.dailyMission.step < 0 ||
+      s.dailyMission.step > 2 ||
+      !Number.isInteger(s.dailyMission.day))
+  )
+    invalid();
+  const chapter = s.dailyMission?.chapter;
+  if (
+    chapter &&
+    (!Number.isInteger(chapter.index) ||
+      chapter.index < 0 ||
+      chapter.index > 14 ||
+      !["council", "witness"].includes(chapter.route))
+  )
+    invalid();
+  if (
+    s.storyHistory &&
+    (!Array.isArray(s.storyHistory) ||
+      s.storyHistory.some(
+        (r) => !r || !Number.isInteger(r.day) || typeof r.text !== "string",
+      ))
+  )
+    invalid();
+  // Upgrade untouched legacy requests already assigned after the opening.
+  if (
+    s.setup &&
+    s.dailyMission &&
+    !chapter &&
+    s.dailyMission.day > 1 &&
+    s.dailyMission.step === 0 &&
+    !s.dailyMission.chosen
+  )
+    delete s.dailyMission;
+  if (s.setup && s.objective === "meet") delete s.objective;
   s.position = safePosition(s.position);
   return s;
 }

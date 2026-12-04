@@ -29,6 +29,18 @@ export function insulation(state: GameState, content: ContentBundle): number {
   return v;
 }
 
+export function survivalDamage(st: GameState['player']['stats']) {
+  const S = CONFIG.survival;
+  let starve = 0;
+  let cold = 0;
+  let tired = 0;
+  if (st.hunger <= 0) starve = S.starvationDamage;
+  if (st.warmth <= 0) cold = S.coldDamageSevere;
+  else if (st.warmth < S.coldThreshold) cold = S.coldDamageMild;
+  if (st.energy <= 0) tired = S.exhaustionDamage;
+  return { starve, cold, tired };
+}
+
 /** One world tick of survival rules. Fixed and fair: the Director never touches this. */
 export function tickSurvival(state: GameState, content: ContentBundle, activity: Activity): void {
   const p = state.player;
@@ -40,7 +52,8 @@ export function tickSurvival(state: GameState, content: ContentBundle, activity:
   st.hunger = clamp(st.hunger - S.hungerDecay * S.activityHungerMult[activity] * state.modifiers.hungerMult, 0, S.max);
 
   // warmth
-  const eff = ambientTemp(state) + insulation(state, content);
+  const outdoors = ambientTemp(state) + insulation(state, content);
+  const eff = p.nearby.includes('heated_room') ? Math.max(outdoors, S.comfortTemp + 16) : outdoors;
   const dW = clamp((eff - S.comfortTemp) * S.warmthGain, -S.warmthMaxLoss, S.warmthMaxGain);
   st.warmth = clamp(st.warmth + dW, 0, S.max);
 
@@ -53,13 +66,7 @@ export function tickSurvival(state: GameState, content: ContentBundle, activity:
   }
 
   // health
-  let starve = 0;
-  let cold = 0;
-  let tired = 0;
-  if (st.hunger <= 0) starve = S.starvationDamage;
-  if (st.warmth <= 0) cold = S.coldDamageSevere;
-  else if (st.warmth < S.coldThreshold) cold = S.coldDamageMild;
-  if (st.energy <= 0) tired = S.exhaustionDamage;
+  const {starve, cold, tired} = survivalDamage(st);
   const damage = starve + cold + tired;
   if (damage > 0) {
     st.health = clamp(st.health - damage, 0, S.max);

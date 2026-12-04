@@ -177,7 +177,11 @@ export function checkEnding(s: Session) {
   ) {
     s.journey.ending = evaluateEnding({
       bible: s.setup?.bible,
-      state: { ...s.state, daysSurvived: day },
+      state: {
+        ...s.state,
+        crisisResolved: !!s.state.flags.story_crisis_resolved,
+        daysSurvived: day,
+      },
       archetypeScores: s.journey.tracker.scores,
     });
   }

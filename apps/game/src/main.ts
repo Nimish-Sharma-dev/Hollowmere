@@ -1,3 +1,24 @@
+import {
+  nearbyFieldTask,
+  investigate,
+  decideReport,
+  siteFor,
+  chapterOutcome,
+} from "./chapters.ts";
+import {
+  chooseMission,
+  crisisBrief,
+  briefingReply,
+  missionNpc,
+  recordDeed,
+  storyMission,
+  missionText,
+  maySkipNight,
+  pathFromScores,
+  type Path,
+} from "./missions.ts";
+import { nearestShelter, roomFeature, shelterName } from "./interiors.ts";
+import { survivalDamage } from "../../../packages/engine/src/stats.ts";
 import { CONFIG } from "../../../packages/engine/src/config.ts";
 import bookScenes from "../../../assets/chronicle-scenes.json" with { type: "json" };
 import { processEventMemories } from "../../../packages/director/src/memory.ts";
@@ -41,6 +62,7 @@ import {
   newSession,
   nearbyNpcs,
   saveSession,
+  syncNearby,
 } from "./session.ts";
 import type { Session } from "./session.ts";
 import { QUESTIONS } from "../../../packages/onboarding/src/questions.ts";
@@ -72,7 +94,7 @@ import {
   workLabel,
   stageDirection,
 } from "./dialogue.ts";
-import { NODE_TOOL } from "./interaction.ts";
+import { NODE_TOOL, findTarget } from "./interaction.ts";
 import { HearthAudio } from "./audio.ts";
 import { transportClient } from "./transport.ts";
 import {
@@ -384,6 +406,7 @@ function title() {
   $("toolbar").hidden = true;
   $("hud").hidden = true;
   $("objective").hidden = true;
+  $("survival-warning").hidden = true;
   $("day").textContent = "A fire. A stranger. A beginning.";
   const el = panel("Hollowmere", "The road ends here");
   el.classList.add("title-panel");
@@ -443,7 +466,7 @@ function firstStep(story: boolean, next: () => void) {
   paragraph(
     el,
     story
-      ? "Answer the stranger at the campfire. When you arrive, speak to a villager to find your bearings."
+      ? "Answer the stranger at the campfire. When you arrive, your mission names the person to find and what to ask."
       : "Walk left from the village gate to the berry bush. Choose Interact to gather berries, then eat them from your satchel.",
   );
   paragraph(
@@ -495,7 +518,7 @@ function rules(next: () => void, back: () => void = title) {
   ]);
   section("Make and build", [
     "Craft opens recipes and shelters. Some need a station, so stand near the forge or a fire first.",
-    "Rest passes time and restores energy; it is safest by a fire, indoors.",
+    "Use Interact at a cottage, inn, chapel, mill or built shelter to go inside. Walk beside a bed to sleep or beside the hearth for warmth and daily bread.",
   ]);
   section("The people", [
     "Talk to villagers with Interact. What you can say depends on who they are, what they are doing, the hour and how much they trust you.",
@@ -506,7 +529,7 @@ function rules(next: () => void, back: () => void = title) {
     "Helping, threatening, stealing, gifting and crafting influence the title you earn. Village dilemmas let you choose who gains and who pays.",
   ]);
   section("Danger", [
-    "At the forest edge a wolf may attack. In a fight, move with the keys, **Space** to strike and **Shift** to dodge. A weapon and warm clothes help.",
+    "At the forest edge a wolf may attack. In a fight, move with the keys, **Space** to strike and **Shift** to dodge. Equip a weapon before approaching.",
   ]);
   section("Saving", [
     "Save stores your journey on this device. Pause or save before you leave.",
@@ -618,6 +641,7 @@ async function beginStory(answers: Answers) {
       "Day one",
     );
     paragraph(opening, setup.bible.opening_narration);
+    paragraph(opening, missionText(session, content));
     paragraph(
       opening,
       `In your satchel: ${makeLore().kits[setup.bible.start.kit_id]!.name.toLowerCase()} supplies.`,
@@ -660,6 +684,12 @@ function previousLegends(): GhostLegend[] {
 async function showEnding(s: Session) {
   const ending = s.journey.ending!,
     el = panel(ending.titleReveal.title, "Journey ended");
+  const cause = s.state.player.deathCause;
+  if (!s.state.player.alive && cause)
+    paragraph(
+      el,
+      "Cause of death: " + cause + ". " + (dangerAdvice[cause] ?? ""),
+    );
   paragraph(el, ending.narrativeHeadline);
   paragraph(el, ending.titleReveal.epithet);
   const runId = s.journey.runId,
@@ -670,7 +700,16 @@ async function showEnding(s: Session) {
       runId,
       archetype,
       endingFamily,
-      deeds: s.state.eventLog.flatMap((e) => e.text).slice(-3),
+      deeds: [
+        ...s.state.eventLog.flatMap((e) => e.text).slice(-3),
+        ...(s.storyHistory ?? [])
+          .filter((r) => r.complete)
+          .slice(-2)
+          .map((r) => r.text),
+        ...(s.dailyMission?.chapter && s.dailyMission.step === 2
+          ? [chapterOutcome(s, s.dailyMission.chapter, 2)]
+          : []),
+      ],
       daysSurvived: currentDay(s.state),
       savedNpcIds: [],
       abandonedNpcIds: [],
@@ -788,7 +827,17 @@ async function showEnding(s: Session) {
 function openJournal() {
   const s = host.session;
   if (!s) return;
+  recordDeed(s, "journal");
   const el = panel("Journal", "Village record");
+  const mission = storyMission(s);
+  if (mission) {
+    paragraph(el, missionText(s, content));
+    if (mission.chapter && mission.step === 2)
+      paragraph(el, chapterOutcome(s, mission.chapter, 2));
+    if (mission.account) paragraph(el, mission.account);
+    for (const entry of [...(s.storyHistory ?? [])].reverse())
+      paragraph(el, "Day " + entry.day + " · " + entry.text, "quiet");
+  }
   const j = s.journey.memory.journal;
   for (const [label, rows] of [
     [
@@ -884,14 +933,101 @@ const STAT_GLYPH: Record<string, string> = {
   warmth: "*",
   energy: "^",
 };
+const dangerAdvice: Record<string, string> = {
+  starvation:
+    "Starving. Eat bread or berries from your satchel. Berry bushes grow near the gate.",
+  exposure: "Freezing. Enter a home and warm up by its hearth.",
+  exhaustion: "Exhausted. Use Rest to recover energy.",
+  combat:
+    "Wolf attack. Move out of reach and use Dodge when the wolf winds up.",
+};
+function updateSurvivalWarning(s: Session) {
+  const { stats } = s.state.player;
+  const messages: string[] = [];
+  if (host.combat) {
+    if (
+      host.combat.player.hp < s.state.player.stats.health ||
+      host.combat.player.hp <= 25
+    )
+      messages.push(dangerAdvice.combat!);
+  } else {
+    const { starve, cold, tired } = survivalDamage(stats);
+    if (starve) {
+      const food = s.state.player.inventory.stacks.find(
+        (stack) => content.items[stack.item]?.food,
+      );
+      if (food)
+        messages.push(
+          "Starving. Open Satchel and use " +
+            content.items[food.item]!.name +
+            ".",
+        );
+      else
+        messages.push(
+          s.lastHearthMeal !== currentDay(s.state)
+            ? "Starving. Eat the daily bread at an indoor hearth."
+            : "Starving. Gather berries at a bush and use them from your satchel.",
+        );
+    }
+    if (cold)
+      messages.push(
+        s.interior
+          ? "Freezing. The hearth is restoring warmth. Stay inside."
+          : dangerAdvice.exposure!,
+      );
+    if (
+      !s.interior &&
+      (cold ||
+        (starve &&
+          !s.state.player.inventory.stacks.some(
+            (item) => content.items[item.item]?.food,
+          ) &&
+          s.lastHearthMeal !== currentDay(s.state)))
+    ) {
+      const [id, p] = nearestShelter(s);
+      const dx = p.x - s.position.x,
+        dy = p.y - s.position.y;
+      const direction =
+        (Math.abs(dy) > 1 ? (dy < 0 ? "north" : "south") : "") +
+        (Math.abs(dx) > 1 ? (dx < 0 ? "west" : "east") : "");
+      messages.push(
+        direction
+          ? shelterName(id) + " is " + direction + ". Interact at the door."
+          : "Interact at the door to enter " + shelterName(id) + ".",
+      );
+    }
+    if (tired) messages.push(dangerAdvice.exhaustion!);
+    if (!messages.length && stats.health <= 25) {
+      const remedy = s.state.player.inventory.stacks.find(
+        (item) => content.items[item.item]?.remedy,
+      );
+      messages.push(
+        remedy
+          ? "Low health. Use " +
+              content.items[remedy.item]!.name +
+              " from your satchel."
+          : "Low health. Eat until hunger is above 50, then rest indoors with warmth above 40 and energy above 20 to heal.",
+      );
+    }
+  }
+  const warning = $("survival-warning");
+  const text = messages.join(" ");
+  if (warning.textContent !== text) warning.textContent = text;
+  warning.hidden = !text;
+}
 function refresh() {
   const s = host.session;
   if (!s) return;
+  updateSurvivalWarning(s);
   const objective = $("objective");
   objective.hidden = !!host.combat;
   const day = currentDay(s.state);
-  const step =
-    s.objective === "gather"
+  const daily = storyMission(s);
+  const step = daily
+    ? daily.step === 2
+      ? "Mission complete"
+      : "Mission " + (daily.step + 1) + " of 2"
+    : s.objective === "gather"
       ? "Mission 1 of 2"
       : s.objective === "eat"
         ? "Mission 2 of 2"
@@ -900,20 +1036,24 @@ function refresh() {
           : day === 1
             ? "Opening complete"
             : "Village life";
-  $("mission-step").textContent = "Day " + day + " · " + step;
-  const mission =
-    s.objective === "meet"
-      ? "Speak to a villager"
-      : s.objective === "eat"
-        ? "Eat berries from your satchel"
-        : s.objective === "gather"
-          ? "Gather berries near the village gate"
-          : day === 1
-            ? "Keep exploring or start day 2"
-            : "Explore or rest until morning";
+  $("mission-step").textContent =
+    "Day " + day + " · " + (s.interior ? shelterName(s.interior.id) : step);
+  const mission = daily
+    ? missionText(s, content)
+    : s.interior
+      ? "Bed by the back wall · hearth for food · door to leave"
+      : s.objective === "meet"
+        ? "Find the contact named in your Journal"
+        : s.objective === "eat"
+          ? "Eat berries from your satchel"
+          : s.objective === "gather"
+            ? "Gather berries near the village gate"
+            : day === 1
+              ? "Keep exploring or start day 2"
+              : "Explore or rest until morning";
   if ($("mission-title").textContent !== mission)
     $("mission-title").textContent = mission;
-  $("next-morning").hidden = !!s.objective;
+  $("next-morning").hidden = !maySkipNight(s) || !!s.interior;
   ($("next-morning") as HTMLButtonElement).disabled = pausedByUser;
   updateDaily(s);
   $("day").textContent =
@@ -964,6 +1104,7 @@ function refresh() {
       el.append(
         button(opt.label, () => {
           resolveDilemma(s.state, pending, opt.id, s.journey.tracker);
+          chooseMission(s, pathFromScores(opt.archetypeWeights));
           close();
           persist();
         }),
@@ -984,9 +1125,142 @@ function togglePause() {
   );
   refresh();
 }
-function interact() {
+function reportPanel(s: Session, speaker?: string) {
+  const m = s.dailyMission!,
+    ch = m.chapter!;
+  const el = panel(
+    ch.final ? "The village decides" : "What happens to the finding?",
+    siteFor(s, ch.index).task,
+  );
+  paragraph(el, m.account ?? siteFor(s, ch.index).result);
+  paragraph(
+    el,
+    ch.final
+      ? "Who should take responsibility for carrying out the response?"
+      : "A public report goes to the council. A private report sends a witness to follow a different lead tomorrow.",
+    "quiet",
+  );
+  for (const option of ["publish", "entrust"] as const) {
+    if (option === "entrust" && !m.contact) continue;
+    el.append(
+      button(
+        ch.final
+          ? option === "publish"
+            ? "Put the council in charge"
+            : "Give the witnesses responsibility"
+          : option === "publish"
+            ? "Put it on the public record"
+            : "Entrust it to a witness",
+        () => {
+          if (decideReport(s, option, speaker)) {
+            close();
+            persist();
+            setNotice(chapterOutcome(s, ch, 2));
+          }
+        },
+      ),
+    );
+  }
+  el.append(button("Decide later", close));
+}
+function interact(skipDoor = false) {
   const s = host.session;
   if (!s || modal || host.combat) return;
+  if (s.interior) {
+    const feature = roomFeature(s.interior.id, s.interior.position);
+    if (feature === "D") {
+      delete s.interior;
+      syncNearby(s, content);
+      setNotice("You step back outside.");
+      refresh();
+    } else if (feature === "B") {
+      const el = panel("A bed by the hearth", shelterName(s.interior.id));
+      paragraph(
+        el,
+        "Sleep here to recover energy and warmth. You will wake if hunger or danger needs your attention.",
+      );
+      if (s.setup && !maySkipNight(s)) {
+        paragraph(el, missionText(s, content));
+        el.append(
+          button("Take a short rest", () => {
+            act(s, content, { type: "rest", ticks: 12 });
+            close();
+          }),
+          button("Get up", close),
+        );
+        return;
+      }
+      el.append(
+        button(
+          "Sleep until morning",
+          () => {
+            close();
+            restUntilMorning(s);
+          },
+          "primary",
+        ),
+        button("Get up", close),
+      );
+    } else if (feature === "H") {
+      const el = panel("The hearth", shelterName(s.interior.id));
+      const today = currentDay(s.state);
+      paragraph(
+        el,
+        s.lastHearthMeal === today
+          ? "You have eaten your share today. Fresh bread will be ready tomorrow."
+          : "A loaf has been set aside for travellers. Eat your daily portion here.",
+      );
+      if (s.lastHearthMeal !== today)
+        el.append(
+          button("Eat the daily bread", () => {
+            s.lastHearthMeal = today;
+            s.state.player.stats.hunger = Math.min(
+              100,
+              s.state.player.stats.hunger + content.items.bread!.food!.hunger,
+            );
+            act(s, content, { type: "wait", ticks: 1 });
+            close();
+            setNotice("You eat the bread beside the hearth.");
+          }),
+        );
+      el.append(button("Stand up", close));
+    } else
+      setNotice(
+        "Walk beside the bed, the hearth, or the doorway and choose Interact.",
+      );
+    return;
+  }
+  const field = nearbyFieldTask(s);
+  if (field) {
+    const m = s.dailyMission!;
+    if (m.step === 1) {
+      reportPanel(s);
+      return;
+    }
+    const el = panel(field.label, "Day " + m.day);
+    paragraph(el, m.chapter!.previous);
+    el.append(
+      button(field.label, () => {
+        investigate(s);
+        close();
+        setNotice(m.account ?? "Finding recorded.");
+      }),
+      button("Leave it for now", close),
+    );
+    return;
+  }
+  const [door, at] = nearestShelter(s);
+  const enter = () => {
+    s.interior = { id: door, position: { x: 5.5, y: 5.6 } };
+    recordDeed(s, "enter");
+    syncNearby(s, content);
+    close();
+    setNotice(
+      "Inside " +
+        shelterName(door) +
+        ". Walk to the bed or hearth and choose Interact.",
+    );
+  };
   const monument = s.journey.monuments.find(
     (m) =>
       LOCATIONS[m.location] &&
@@ -995,7 +1269,47 @@ function interact() {
   if (monument) {
     const el = panel("A traveller remembered", monument.monumentType);
     paragraph(el, monument.legendText);
+    if (distance(s.position, at) < 1.5)
+      el.append(button("Enter " + shelterName(door), enter));
+    const lead = missionNpc(s);
+    if (lead && nearbyNpcs(s, content).includes(lead))
+      el.append(
+        button("Talk to " + content.npcs[lead]!.name, () => dialogue(lead)),
+      );
     el.append(button("Back to village", close));
+    return;
+  }
+  if (!skipDoor && distance(s.position, at) < 1.5) {
+    const npc = nearbyNpcs(s, content)[0];
+    const resident = nearbyResident(s);
+    const other = findTarget(s, content, true);
+    if (npc || resident || other) {
+      const el = panel(shelterName(door), "Doorway");
+      el.append(button("Enter " + shelterName(door), enter, "primary"));
+      if (npc)
+        el.append(
+          button("Talk to " + content.npcs[npc]!.name, () => dialogue(npc)),
+        );
+      if (resident)
+        el.append(
+          button("Talk to " + resident.name, () =>
+            residentDialogue(s, resident),
+          ),
+        );
+      if (other && other.kind !== "npc" && other.kind !== "resident")
+        el.append(
+          button(other.label, () => {
+            close();
+            interact(true);
+          }),
+        );
+      el.append(button("Stay outside", close));
+    } else enter();
+    return;
+  }
+  const lead = missionNpc(s);
+  if (lead && nearbyNpcs(s, content).includes(lead)) {
+    dialogue(lead);
     return;
   }
   const node = [...NODES]
@@ -1010,6 +1324,22 @@ function interact() {
         : result.reason.replaceAll("_", " "),
     );
     if (result.ok) audio.cue("gather");
+    else if (result.reason === "missing_tool")
+      setNotice(
+        "You need a " +
+          content.nodes[node.def]!.tool +
+          ". Open Craft beside the forge, northwest of the well, to collect one.",
+      );
+    else if (result.reason === "inventory_full")
+      setNotice(
+        "Your satchel is full. Open Satchel to use an item or clear a stack.",
+      );
+    else if (result.reason === "depleted")
+      setNotice(
+        "This resource regrows on day " +
+          s.state.nodes[node.id]!.respawnDay +
+          ". Try another marked spot.",
+      );
     refresh();
     return;
   }
@@ -1020,28 +1350,14 @@ function interact() {
   }
   const resident = nearbyResident(s);
   if (resident) {
-    const el = panel(resident.name, resident.job);
-    host.talkingTo = resident.id;
-    if (s.objective === "meet") delete s.objective;
-    const question = paragraph(el, "", "player-choice");
-    question.hidden = true;
-    const reply = paragraph(el, resident.line);
-    reply.setAttribute("aria-live", "polite");
-    el.append(
-      button(resident.topic, () => {
-        question.textContent = resident.topic;
-        question.hidden = false;
-        reply.textContent = resident.reply;
-      }),
-    );
-    el.append(button("Back to village", close));
+    residentDialogue(s, resident);
     return;
   }
   if (distance(s.position, LOCATIONS.forest_edge!) < 3) {
     const el = panel("A wolf watches the tree line.", "Forest edge");
     paragraph(
       el,
-      "You can leave it alone, or face it. A weapon and warm clothing help.",
+      "You can leave it alone, or face it. Equip a weapon before approaching.",
     );
     el.append(
       button("Face the wolf", () => {
@@ -1059,12 +1375,41 @@ function interact() {
     "Move beside a tree, berry bush, stone outcrop, or villager, then interact.",
   );
 }
+function residentDialogue(
+  s: Session,
+  resident: NonNullable<ReturnType<typeof nearbyResident>>,
+) {
+  const el = panel(resident.name, resident.job);
+  host.talkingTo = resident.id;
+
+  const question = paragraph(el, "", "player-choice");
+  question.hidden = true;
+  const reply = paragraph(el, resident.line);
+  reply.setAttribute("aria-live", "polite");
+  el.append(
+    button(resident.topic, () => {
+      takeTopic(s, resident.id, "accounts", el);
+      question.textContent = resident.topic;
+      question.hidden = false;
+      reply.textContent = resident.reply;
+    }),
+  );
+  el.append(button("Back to village", close));
+}
+function takeTopic(s: Session, id: string, path: Path, el: HTMLElement) {
+  if (!s.setup) return;
+  chooseMission(s, path, id);
+
+  let note = el.querySelector<HTMLElement>(".mission-note");
+  if (!note) note = paragraph(el, "", "mission-note");
+  note.textContent = "Today: " + missionText(s, content);
+}
 function dialogue(id: string) {
   const s = host.session!;
   const card = content.npcs[id]!;
   const el = panel(card.name, card.title ?? "Villager");
   host.talkingTo = id;
-  if (s.objective === "meet") delete s.objective;
+
   const status = paragraph(el, npcStatus(s, content, id), "quiet");
   const hello = greeting(s, id);
   const beat = stageDirection(s, content, id);
@@ -1150,8 +1495,18 @@ function dialogue(id: string) {
       choices.append(
         button(option.label, () => {
           select(option.label);
+          const path: Path =
+            option.angle === "bargain"
+              ? "firewood"
+              : option.angle === "warn"
+                ? "refuge"
+                : option.angle === "deflect"
+                  ? "provisions"
+                  : "accounts";
+
           heard.add(option.angle);
           line.textContent = topicReply(id, option.angle);
+          takeTopic(s, id, path, el);
           recordQuote();
           const journal = s.journey.memory.journal;
           if (
@@ -1229,6 +1584,16 @@ function dialogue(id: string) {
           }
           s.state.flags["stole_" + id] = true;
         }
+        const path: Path =
+          verb === "Help"
+            ? "firewood"
+            : verb === "Gift bread"
+              ? "provisions"
+              : verb === "Threaten"
+                ? "refuge"
+                : "accounts";
+        chooseMission(s, path, id);
+
         const friendly = verb === "Help" || verb === "Gift bread";
         adjustTrust(s.state, id, friendly ? 1 : -1);
         recordArchetypeAction(
@@ -1266,6 +1631,51 @@ function dialogue(id: string) {
       }),
     );
   }
+  const m = storyMission(s);
+  if (m?.chapter && missionNpc(s) === id) {
+    el.append(
+      button("Discuss today's finding", () => reportPanel(s, id), "primary"),
+    );
+  } else if (m && missionNpc(s) === id) {
+    const briefing = !m.chosen;
+    const interview = m.chosen && m.path === "accounts";
+    const item = m.path === "firewood" ? "wood" : "berries";
+    const topic = briefing
+      ? "Ask about " + crisisBrief(s).issue
+      : interview
+        ? "Ask what happened with " + crisisBrief(s).issue
+        : "Hand over " + (item === "wood" ? "1 wood" : "1 portion of berries");
+    const missionButton = button(
+      topic,
+      () => {
+        line.dataset.turn = String(Number(line.dataset.turn ?? 0) + 1);
+        select(topic);
+        if (briefing) {
+          chooseMission(s, m.path, id);
+          line.textContent = briefingReply(s, content);
+        } else if (interview) {
+          line.textContent = crisisBrief(s).account;
+          recordDeed(s, "interview", id, card.name + " — " + line.textContent);
+        } else {
+          if (!removeItem(s.state.player.inventory, item, 1)) {
+            line.textContent =
+              "Bring " + item + " back and we can finish this.";
+            return;
+          }
+          recordDeed(s, "delivery", id);
+          line.textContent =
+            item === "wood"
+              ? "That's enough to keep a fire going. Thank you."
+              : "I'll take these to the households that need them. Thank you.";
+        }
+        recordQuote();
+        missionButton.remove();
+        paragraph(el, missionText(s, content), "mission-note");
+      },
+      "primary",
+    );
+    el.append(missionButton);
+  }
   el.append(choices, actions, button("Leave conversation", close));
 }
 function inventory() {
@@ -1300,6 +1710,29 @@ function inventory() {
         }),
       );
     }
+    if (
+      s.state.player.inventory.stacks.length >=
+        s.state.player.inventory.slots &&
+      !Object.values(s.state.player.equipped).includes(stack.item)
+    ) {
+      row.append(
+        button("Clear stack", () => {
+          const confirm = panel(
+            "Discard " + stack.qty + " " + def.name + "?",
+            "Full satchel",
+          );
+          confirm.append(
+            button("Keep it", inventory),
+            button("Discard stack", () => {
+              const i = s.state.player.inventory.stacks.indexOf(stack);
+              if (i >= 0) s.state.player.inventory.stacks.splice(i, 1);
+              inventory();
+              refresh();
+            }),
+          );
+        }),
+      );
+    }
     list.append(row);
   }
   el.append(list, button("Back to village", close));
@@ -1310,6 +1743,20 @@ function crafting() {
   const el = panel("Make what you need", "Crafting & shelter");
   const list = document.createElement("div");
   list.className = "scroll";
+  if (!s.interior && distance(s.position, LOCATIONS.forge!) < 2) {
+    for (const id of ["axe", "pickaxe"]) {
+      if (count(s.state.player.inventory, id)) continue;
+      const def = content.items[id]!;
+      list.append(
+        button("Collect a spare " + def.name.toLowerCase(), () => {
+          if (!addItem(s.state.player.inventory, def, 1))
+            setNotice("Your satchel is full. Clear a stack first.");
+          else setNotice(def.name + " added to your satchel.");
+          crafting();
+        }),
+      );
+    }
+  }
   for (const recipe of Object.values(content.recipes)) {
     const row = document.createElement("div");
     row.className = "item";
@@ -1334,7 +1781,8 @@ function crafting() {
     row.append(name, b);
     list.append(row);
   }
-  for (const structure of Object.values(content.structures)) {
+  if (s.interior) paragraph(el, "Step outside to build a structure.", "quiet");
+  for (const structure of s.interior ? [] : Object.values(content.structures)) {
     const row = document.createElement("div");
     row.className = "item";
     const name = document.createElement("span");
@@ -1363,7 +1811,10 @@ $("settings").onclick = () => openSettings(close);
 $("pause").onclick = togglePause;
 $("next-morning").onclick = () => {
   const s = host.session;
-  if (!s || modal || host.combat || pausedByUser || s.objective) return;
+  if (!s || modal || host.combat || pausedByUser || !maySkipNight(s)) return;
+  restUntilMorning(s);
+};
+function restUntilMorning(s: Session) {
   const morning = currentDay(s.state) * CONFIG.ticksPerDay;
   const health = s.state.player.stats.health;
   while (
@@ -1373,17 +1824,23 @@ $("next-morning").onclick = () => {
     !s.state.pendingDilemmas.some((id) => DILEMMA_TEMPLATES[id])
   ) {
     const result = act(s, content, { type: "rest", ticks: 1 });
-    if (!result.ok || s.state.player.stats.health < Math.min(health, 25)) break;
+    const { stats } = s.state.player;
+    if (
+      !result.ok ||
+      (stats.health < health &&
+        (!s.interior || stats.hunger <= 0 || stats.health <= 25))
+    )
+      break;
   }
   setNotice(
     s.state.tick >= morning
       ? "Morning has come to Hollowmere."
-      : s.state.player.stats.health < Math.min(health, 25)
-        ? "Rest interrupted. Check your health and find shelter."
+      : s.state.player.stats.health < health
+        ? "Rest interrupted because you are losing health."
         : "Something in the village needs your attention.",
   );
   refresh();
-};
+}
 $("rest").onclick = () => {
   if (host.session && !modal && !host.combat) {
     act(host.session, content, { type: "rest", ticks: 12 });

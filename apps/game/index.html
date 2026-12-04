@@ -25,11 +25,23 @@
         <span class="wordmark">HOLLOWMERE</span
         ><span id="day">A fire. A stranger. A beginning.</span
         ><button id="sound" aria-pressed="false">Sound off</button>
-        <section id="objective" aria-label="Current mission" hidden>
-          <div id="mission-step"></div>
-          <strong id="mission-title" aria-live="polite"></strong>
-          <button id="next-morning" hidden>Rest until morning</button>
-        </section>
+        <div id="field-status">
+          <aside
+            id="survival-warning"
+            role="alert"
+            aria-live="polite"
+            hidden
+          ></aside>
+          <section id="objective" aria-label="Current mission" hidden>
+            <div id="mission-step"></div>
+            <strong id="mission-title" aria-live="polite"></strong>
+            <div id="mission-compass" hidden>
+              <span id="mission-needle" aria-hidden="true"></span>
+              <span id="mission-bearing"></span>
+            </div>
+            <button id="next-morning" hidden>Rest until morning</button>
+          </section>
+        </div>
       </header>
       <section class="stage">
         <div id="game"></div>

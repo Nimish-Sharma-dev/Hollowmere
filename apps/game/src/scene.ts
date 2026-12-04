@@ -1,3 +1,6 @@
+import { missionDestination, missionBearing } from "./navigation.ts";
+import { RoomView } from "./room-view.ts";
+import { roomWalkable, roomFeature, nearestShelter } from "./interiors.ts";
 import { CONFIG } from "../../../packages/engine/src/config.ts";
 import { RESIDENTS, residentPosition } from "./expansion.ts";
 import Phaser from "phaser";
@@ -59,6 +62,31 @@ export class VillageScene extends Phaser.Scene {
   private swingTool: PlayerTool = "axe";
   private npcs = new Map<string, Actor>();
   private residents = new Map<string, Actor>();
+  private compass!: HTMLElement;
+  private needle!: HTMLElement;
+  private bearing!: HTMLElement;
+  private lastBearingUpdate = -Infinity;
+  private updateCompass(s: Session, time: number) {
+    if (time - this.lastBearingUpdate < 100) return;
+    this.lastBearingUpdate = time;
+    const target = missionDestination(s, content);
+    this.compass.hidden = !target;
+    if (!target) return;
+    const { degrees, caption, atTarget } = missionBearing(
+      s.interior?.position ?? s.position,
+      target,
+    );
+    const rotation = "rotate(" + degrees + "deg)";
+    if (this.needle.style.transform !== rotation)
+      this.needle.style.transform = rotation;
+    if (this.bearing.textContent !== caption)
+      this.bearing.textContent = caption;
+    if (this.compass.dataset.atTarget !== String(atTarget))
+      this.compass.dataset.atTarget = String(atTarget);
+  }
+  private room!: RoomView;
+  private nameLayer!: Phaser.GameObjects.Container;
+  private nameLabels = new Map<string, Phaser.GameObjects.Text>();
   private nodes = new Map<string, Phaser.GameObjects.Image>();
   private icons = new Map<string, Phaser.GameObjects.Image>();
   private fx!: Phaser.GameObjects.Graphics;
@@ -85,6 +113,9 @@ export class VillageScene extends Phaser.Scene {
     this.host = host;
   }
   create() {
+    this.compass = document.getElementById("mission-compass")!;
+    this.needle = document.getElementById("mission-needle")!;
+    this.bearing = document.getElementById("mission-bearing")!;
     for (const [id, rows] of Object.entries(atlas.sprites)) {
       const texture = this.textures.createCanvas(id, 16, 16)!;
       const ctx = texture.context;
@@ -111,6 +142,7 @@ export class VillageScene extends Phaser.Scene {
     mapTexture.refresh();
     this.ground.add(this.add.image(0, 0, "village_ground").setOrigin(0));
     registerCharacters(this);
+    this.room = new RoomView(this);
     this.shadows = this.add.container();
     this.actors = this.add.container();
     for (const n of NODES) {
@@ -161,6 +193,24 @@ export class VillageScene extends Phaser.Scene {
       this.shadows,
       this.actors,
     );
+    this.nameLayer = this.add.container().setDepth(32);
+    for (const person of [
+      ...Object.values(content.npcs),
+      ...RESIDENTS,
+      { id: "player", name: "You" },
+    ]) {
+      const label = this.add
+        .text(0, 0, person.name, {
+          fontFamily: "monospace",
+          fontSize: "8px",
+          color: person.id === "player" ? "#ffdc89" : "#fff4d8",
+          backgroundColor: "#162929",
+          padding: { x: 2, y: 1 },
+        })
+        .setOrigin(0.5, 1);
+      this.nameLayer.add(label);
+      this.nameLabels.set(person.id, label);
+    }
     // collectables hover above their node with a soft halo so they read at a glance
     this.floaters = this.add.container().setDepth(5);
     this.fx = this.add.graphics().setDepth(4);
@@ -332,11 +382,19 @@ export class VillageScene extends Phaser.Scene {
     if (!t) return void this.marker.setVisible(false);
     let x = 0,
       y = 0;
-    if (t.kind === "npc" || t.kind === "resident") {
+    if (t.kind === "field") {
+      const p = LOCATIONS[t.location]!;
+      x = p.x * 16;
+      y = p.y * 16 - 24;
+    } else if (t.kind === "door") {
+      const at = nearestShelter(s)[1];
+      x = at.x * 16;
+      y = at.y * 16 - 23;
+    } else if (t.kind === "npc" || t.kind === "resident") {
       const p = points.get(t.id);
       if (!p) return void this.marker.setVisible(false);
-      x = p.x;
-      y = p.y - 30;
+      x = p.x + 13;
+      y = p.y - 14;
     } else if (t.kind === "node") {
       const n = NODES.find((q) => q.id === t.id)!;
       x = n.x * 16;
@@ -361,10 +419,18 @@ export class VillageScene extends Phaser.Scene {
     // window preventDefault handler makes its keyboard manager drop the input.
     if (s && !h.paused) this.input.keyboard?.enableGlobalCapture();
     else this.input.keyboard?.disableGlobalCapture();
+    if (s && !h.paused && !h.combat && s.state.player.alive)
+      this.updateCompass(s, time);
+    else {
+      this.compass.hidden = true;
+      this.lastBearingUpdate = -Infinity;
+    }
+    this.room.layer.setVisible(false);
     this.camp.setVisible(!s);
     this.ground.setVisible(!!s);
     this.shadows.setVisible(!!s);
     this.actors.setVisible(!!s);
+    this.nameLayer.setVisible(!!s && !h.combat);
     this.floaters.setVisible(!!s);
     this.fx.setVisible(!!s);
     this.structuresLayer.setVisible(!!s);
@@ -445,16 +511,70 @@ export class VillageScene extends Phaser.Scene {
       );
     let dx = Number(down(b.right, "RIGHT")) - Number(down(b.left, "LEFT")),
       dy = Number(down(b.down, "DOWN")) - Number(down(b.up, "UP"));
+    if (s.interior) {
+      const room = s.interior,
+        p = room.position;
+      const moving = !h.paused && !!(dx || dy);
+      if (!h.paused && s.state.player.alive) {
+        const step = (Math.min(delta, 50) * 0.004) / (Math.hypot(dx, dy) || 1);
+        if (roomWalkable(room.id, { x: p.x + dx * step, y: p.y }))
+          p.x += dx * step;
+        if (roomWalkable(room.id, { x: p.x, y: p.y + dy * step }))
+          p.y += dy * step;
+        if (moving)
+          this.facing = dx
+            ? dx < 0
+              ? "left"
+              : "right"
+            : dy < 0
+              ? "up"
+              : "down";
+        this.tickElapsed += Math.min(delta, 100);
+        if (this.tickElapsed >= CONFIG.tickSeconds * 1000) {
+          this.tickElapsed -= CONFIG.tickSeconds * 1000;
+          h.worldTick();
+        }
+      }
+      this.ground.setVisible(false);
+      this.shadows.setVisible(false);
+      this.actors.setVisible(false);
+      this.nameLayer.setVisible(false);
+      this.structuresLayer.setVisible(false);
+      this.floaters.setVisible(false);
+      this.marker.setVisible(false);
+      this.shade.setAlpha(0);
+      this.cameras.main.setScroll(0, 0);
+      this.room.draw(room.id, p, this.facing, moving, time, W, H);
+      const feature = roomFeature(room.id, p);
+      const hint = h.paused
+        ? ""
+        : feature === "B"
+          ? "Sleep in bed"
+          : feature === "H"
+            ? "Visit the hearth"
+            : feature === "D"
+              ? "Leave through the door"
+              : "Walk to the bed, hearth or door";
+      if (hint !== this.lastPrompt) {
+        this.lastPrompt = hint;
+        h.prompt?.(hint);
+      }
+      this.game.canvas.dataset.nearby = "";
+      return;
+    }
     if (!h.paused && s.state.player.alive) {
       if (h.combat) {
         this.combatElapsed += Math.min(delta, 100);
         while (this.combatElapsed >= 50 && h.combat) {
           this.combatElapsed -= 50;
+          const healthBefore = h.combat.player.hp;
           stepCombat(h.combat, content, {
             move: { x: dx, y: dy },
             attack: down(b.strike, "SPACE"),
             dodge: down(b.dodge, "SHIFT"),
           });
+          if (h.combat.over === "ongoing" && h.combat.player.hp < healthBefore)
+            h.refresh();
           if (h.combat.over !== "ongoing") {
             const outcome = h.combat.over;
             finishEncounter(s.state, content, h.combat);
@@ -567,6 +687,29 @@ export class VillageScene extends Phaser.Scene {
         talking: h.talkingTo === r.id,
         phase: r.home.x * 73,
       });
+    }
+    if (this.nameLayer.visible) {
+      points.set("player", { x: feetX, y: feetY });
+      const placed: Phaser.GameObjects.Text[] = [];
+      for (const [id, label] of this.nameLabels) {
+        const point = points.get(id);
+        label.setVisible(!!point);
+        if (!point) continue;
+        const x = Math.round(point.x);
+        let y = Math.round(point.y - 24);
+        // Stack nameplates when the evening schedule brings several villagers together.
+        while (
+          placed.some(
+            (other) =>
+              Math.abs(x - other.x) < (label.width + other.width) / 2 + 1 &&
+              y > other.y - other.height - 1 &&
+              y - label.height < other.y + 1,
+          )
+        )
+          y -= label.height + 1;
+        label.setPosition(x, y);
+        placed.push(label);
+      }
     }
     this.actors.sort("depth");
     this.animateCollectables(time, s);

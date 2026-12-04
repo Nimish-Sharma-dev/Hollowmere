@@ -1,3 +1,11 @@
+import { siteFor } from "../../apps/game/src/chapters.ts";
+import { loadSession } from "../../apps/game/src/session.ts";
+import {
+  openingContact,
+  storyMission,
+  crisisBrief,
+} from "../../apps/game/src/missions.ts";
+import { npcLocation } from "../../packages/engine/src/village.ts";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { findTarget } from "../../apps/game/src/interaction.ts";
@@ -861,4 +869,168 @@ test("Phase 6: offline fallback play, 30-day session soak stability, save size, 
     JSON.stringify({ project: info.project.name, metrics }, null, 2),
   );
   expect(errors, `project=${info.project.name}`).toEqual([]);
+});
+
+test("a freezing traveller enters a cottage, sleeps, resumes indoors and walks back out", async ({
+  page,
+}) => {
+  const s = newSession(content, null, 42);
+  s.position = { x: 12.5, y: 7.5 };
+  s.state.player.stats.warmth = 10;
+  s.state.player.stats.energy = 0;
+  await page.goto("/");
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(s),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await expect(page.locator("#survival-warning")).toContainText("Freezing");
+  await expect(page.locator("#survival-warning")).toContainText("Exhausted");
+  await page.locator("#interact").click();
+  await expect(page.locator("#mission-step")).toContainText("Maren's home");
+  await page.locator("#save").click();
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await expect(page.locator("#prompt")).toContainText("Leave through the door");
+  async function walk(key: string, ms: number) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(ms);
+    await page.keyboard.up(key);
+  }
+  await walk("ArrowLeft", 850);
+  await page.keyboard.down("ArrowUp");
+  await expect(page.locator("#prompt")).toContainText("Sleep in bed");
+  await page.keyboard.up("ArrowUp");
+  await page.locator("#interact").click();
+  await page.getByRole("button", { name: "Sleep until morning" }).click();
+  await expect(page.locator("#day")).toContainText("Day 2");
+  await expect(page.locator("#survival-warning")).toBeHidden();
+  await page.locator("#save").click();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("hollowmere.save.v1")!),
+  );
+  expect(saved.state.player.stats.warmth).toBeGreaterThan(40);
+  expect(saved.state.player.stats.energy).toBeGreaterThan(90);
+  await walk("ArrowDown", 1300);
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator("#prompt")).toContainText("Leave through the door");
+  await page.keyboard.up("ArrowRight");
+  await page.locator("#interact").click();
+  await expect(page.locator("#mission-step")).not.toContainText("Maren's home");
+});
+
+test("the opening sends the traveller to their named contact and berries must reach that person", async ({
+  page,
+}) => {
+  const setup = await prepareRun(
+    content,
+    makeLore(),
+    personaAnswers(2),
+    713,
+    [],
+    [],
+  );
+  const s = newSession(content, setup);
+  const lead = openingContact(setup);
+  const name = content.npcs[lead]!.name;
+  const mission = storyMission(s)!;
+  mission.path = "provisions";
+  await page.addLocatorHandler(
+    page.getByRole("dialog").filter({ hasText: "Village dilemma" }),
+    async (dialog) => {
+      await dialog.getByRole("button").first().click();
+    },
+  );
+  async function resume(save: typeof s) {
+    await page.evaluate(
+      (v) => localStorage.setItem("hollowmere.save.v1", v),
+      saveSession(save),
+    );
+    await page.reload();
+    await page.getByText("Continue saved journey", { exact: true }).click();
+  }
+  async function speak() {
+    await page.locator("#interact").click();
+    const talk = page.getByRole("button", {
+      name: "Talk to " + name,
+      exact: true,
+    });
+    if (await talk.isVisible()) await talk.click();
+  }
+  await page.goto("/");
+  await resume(s);
+  const bearing = page.locator("#mission-bearing");
+  await expect(bearing).toBeVisible();
+  await expect(bearing).toContainText(name);
+  await expect(page.locator("#mission-title")).toContainText(name);
+  await speak();
+  await page
+    .getByRole("button", {
+      name: "Ask about " + crisisBrief(s).issue,
+      exact: true,
+    })
+    .click();
+  await page.getByText("Leave conversation", { exact: true }).click();
+  await expect(page.locator("#mission-title")).toContainText("Gather berries");
+  await page.locator("#save").click();
+  async function saved() {
+    return loadSession(
+      await page.evaluate(() => localStorage.getItem("hollowmere.save.v1")!),
+      content,
+    );
+  }
+  await expect(bearing).toContainText("Berry bush");
+  const gathering = await saved();
+  gathering.position = { x: 10, y: 17 };
+  await resume(gathering);
+  await page.locator("#interact").click();
+  await expect(page.locator("#mission-title")).toContainText(
+    "Bring 1 portion of berries to " + name,
+  );
+  await page.locator("#save").click();
+  await expect(bearing).toContainText(name);
+  const delivering = await saved();
+  delivering.position = {
+    ...LOCATIONS[npcLocation(delivering.state, content, lead)!]!,
+  };
+  await resume(delivering);
+  await speak();
+  await page
+    .getByRole("button", { name: "Hand over 1 portion of berries" })
+    .click();
+  await page.getByText("Leave conversation", { exact: true }).click();
+  await expect(page.locator("#next-morning")).toBeVisible();
+  await expect(page.locator("#mission-compass")).toBeHidden();
+  // Move the fixture close to dawn; both rollovers use the live rest control.
+  await page.locator("#save").click();
+  const late = await saved();
+  late.state.tick = 239;
+  await resume(late);
+  await page.locator("#next-morning").click();
+  await expect(page.locator("#day")).toContainText("Day 2");
+  await page.locator("#save").click();
+  const second = await saved();
+  const site = siteFor(second, second.dailyMission!.chapter!.index);
+  second.position = { ...LOCATIONS[site.location]! };
+  await resume(second);
+  await page.locator("#interact").click();
+  await page.getByRole("button", { name: site.task, exact: true }).click();
+  await expect(page.locator("#mission-title")).toContainText("meeting hall");
+  await page.locator("#save").click();
+  await expect(bearing).toContainText("meeting hall");
+  const report = await saved();
+  report.position = { ...LOCATIONS.meeting_hall! };
+  await resume(report);
+  await page.locator("#interact").click();
+  await page.getByRole("button", { name: "Entrust it to a witness" }).click();
+  await page.locator("#save").click();
+  const dusk = await saved();
+  dusk.state.tick = 479;
+  await resume(dusk);
+  await page.locator("#next-morning").click();
+  await expect(page.locator("#day")).toContainText("Day 3");
+  await page.locator("#journal").click();
+  await expect(page.getByRole("dialog")).toContainText(site.result);
+  await expect(page.getByRole("dialog")).toContainText("privately");
 });

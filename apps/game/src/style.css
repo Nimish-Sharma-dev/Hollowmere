@@ -647,11 +647,22 @@ body:has(#overlay:not(:empty)) #notice {
   padding: 4px 10px;
   font-size: 11px;
 }
-#objective {
+#field-status {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   width: min(290px, calc(100vw - 132px));
+}
+#survival-warning {
+  border-left: 4px solid #ff946e;
+  background: #381f1b;
+  color: #fff1cb;
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+#objective {
   padding: 12px 14px;
   border: 1px solid #a99564;
   border-left: 4px solid #f5c568;
@@ -670,14 +681,35 @@ body:has(#overlay:not(:empty)) #notice {
   font-size: clamp(16px, 2vw, 20px);
   line-height: 1.25;
 }
+#mission-compass:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: #ffda86;
+  font-size: 13px;
+}
+#mission-needle {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(50% 0, 98% 95%, 50% 72%, 2% 95%);
+}
+#mission-compass[data-at-target="true"] #mission-needle {
+  clip-path: circle(27%);
+}
 #next-morning {
   margin-top: 9px;
   min-height: 36px;
   font-size: 14px;
 }
 @media (max-height: 540px) {
-  #objective {
+  #field-status {
     width: min(280px, calc(100vw - 252px));
+  }
+  #objective {
     padding: 6px 10px;
   }
 }

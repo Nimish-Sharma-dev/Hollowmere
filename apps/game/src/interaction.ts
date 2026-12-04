@@ -1,3 +1,6 @@
+import { nearbyFieldTask } from "./chapters.ts";
+import { missionNpc } from "./missions.ts";
+import { nearestShelter, shelterName } from "./interiors.ts";
 import { nearbyResident } from "./expansion.ts";
 /** What the player could act on right now. One place decides it, so the prompt, the E key and the toolbar agree. */
 import type { ContentBundle } from "../../../packages/shared/src/index.ts";
@@ -8,10 +11,12 @@ import { LOCATIONS, NODES, distance } from "./world.ts";
 import type { Point } from "./world.ts";
 
 export type Target =
+  | { kind: "field"; location: string; label: string }
   | { kind: "node"; id: string; def: string; label: string; spent: boolean }
   | { kind: "npc"; id: string; label: string }
   | { kind: "resident"; id: string; label: string }
   | { kind: "monument"; label: string }
+  | { kind: "door"; id: string; label: string }
   | { kind: "wolf"; label: string };
 
 const VERBS: Record<string, string> = {
@@ -57,7 +62,13 @@ export function npcPoints(
   return out;
 }
 
-export function findTarget(s: Session, content: ContentBundle): Target | null {
+export function findTarget(
+  s: Session,
+  content: ContentBundle,
+  skipDoor = false,
+): Target | null {
+  const field = nearbyFieldTask(s);
+  if (field) return { kind: "field", ...field };
   if (
     s.journey.monuments.some(
       (m) =>
@@ -66,6 +77,16 @@ export function findTarget(s: Session, content: ContentBundle): Target | null {
     )
   )
     return { kind: "monument", label: "Read the traveller’s monument" };
+  const [door, at] = nearestShelter(s);
+  if (!skipDoor && distance(s.position, at) < 1.5)
+    return { kind: "door", id: door, label: "Enter " + shelterName(door) };
+  const lead = missionNpc(s);
+  if (lead && nearbyNpcs(s, content).includes(lead))
+    return {
+      kind: "npc",
+      id: lead,
+      label: "Talk to " + content.npcs[lead]!.name,
+    };
   const node = [...NODES]
     .sort((a, b) => distance(s.position, a) - distance(s.position, b))
     .find((n) => distance(s.position, n) < 1.8);
