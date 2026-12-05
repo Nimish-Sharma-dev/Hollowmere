@@ -1,3 +1,4 @@
+import { explorationMission } from "./errands.ts";
 import type { ContentBundle } from "../../../packages/shared/src/index.ts";
 import { npcPoints } from "./interaction.ts";
 import { fieldTask } from "./chapters.ts";
@@ -31,7 +32,13 @@ export function missionDestination(
   content: ContentBundle,
 ): Destination | undefined {
   const mission = storyMission(s);
-  if (mission?.step === 2 || (!mission && s.objective !== "gather")) return;
+  const exploration = explorationMission(s);
+  const job = exploration?.next;
+  if (
+    mission?.step === 2 ||
+    (!mission && !job && (exploration || s.objective !== "gather"))
+  )
+    return;
   if (
     mission?.chosen &&
     !mission.chapter &&
@@ -67,7 +74,12 @@ export function missionDestination(
       };
     return;
   }
-  if (!mission) return resource(s, "berry_bush", "Berry bush");
+  if (!mission) {
+    if (job?.id === "wood") return resource(s, "oak_tree", "Oak tree");
+    if (job?.id === "stone")
+      return resource(s, "stone_outcrop", "Stone outcrop");
+    return resource(s, "berry_bush", "Berry bush");
+  }
   const field = fieldTask(s);
   if (field)
     return {

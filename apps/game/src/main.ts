@@ -1,3 +1,4 @@
+import { dailyErrands, explorationMission } from "./errands.ts";
 import {
   nearbyFieldTask,
   investigate,
@@ -838,6 +839,21 @@ function openJournal() {
     for (const entry of [...(s.storyHistory ?? [])].reverse())
       paragraph(el, "Day " + entry.day + " · " + entry.text, "quiet");
   }
+  const exploration = explorationMission(s);
+  if (exploration) paragraph(el, exploration.text);
+  paragraph(
+    el,
+    (exploration ? "Village jobs" : "Side quests") +
+      " · Day " +
+      currentDay(s.state),
+  );
+  for (const q of dailyErrands(s))
+    paragraph(
+      el,
+      q.title +
+        " · " +
+        (q.done === q.target ? "Complete" : q.done + "/" + q.target),
+    );
   const j = s.journey.memory.journal;
   for (const [label, rows] of [
     [
@@ -1023,34 +1039,50 @@ function refresh() {
   objective.hidden = !!host.combat;
   const day = currentDay(s.state);
   const daily = storyMission(s);
+  const exploration = explorationMission(s);
   const step = daily
     ? daily.step === 2
       ? "Mission complete"
       : "Mission " + (daily.step + 1) + " of 2"
-    : s.objective === "gather"
-      ? "Mission 1 of 2"
-      : s.objective === "eat"
-        ? "Mission 2 of 2"
-        : s.objective === "meet"
-          ? "Arrival mission"
-          : day === 1
-            ? "Opening complete"
-            : "Village life";
+    : exploration
+      ? exploration.next
+        ? "Village jobs"
+        : "Mission complete"
+      : s.objective === "gather"
+        ? "Mission 1 of 2"
+        : s.objective === "eat"
+          ? "Mission 2 of 2"
+          : s.objective === "meet"
+            ? "Arrival mission"
+            : day === 1
+              ? "Opening complete"
+              : "Village life";
+  const errands = dailyErrands(s);
+  const sideProgress = errands.filter((q) => q.done === q.target).length;
   $("mission-step").textContent =
-    "Day " + day + " · " + (s.interior ? shelterName(s.interior.id) : step);
+    "Day " +
+    day +
+    " · " +
+    (s.interior ? shelterName(s.interior.id) : step) +
+    " · Journal quests " +
+    sideProgress +
+    "/" +
+    errands.length;
   const mission = daily
     ? missionText(s, content)
-    : s.interior
-      ? "Bed by the back wall · hearth for food · door to leave"
-      : s.objective === "meet"
-        ? "Find the contact named in your Journal"
-        : s.objective === "eat"
-          ? "Eat berries from your satchel"
-          : s.objective === "gather"
-            ? "Gather berries near the village gate"
-            : day === 1
-              ? "Keep exploring or start day 2"
-              : "Explore or rest until morning";
+    : exploration
+      ? exploration.text
+      : s.interior
+        ? "Bed by the back wall · hearth for food · door to leave"
+        : s.objective === "meet"
+          ? "Find the contact named in your Journal"
+          : s.objective === "eat"
+            ? "Eat berries from your satchel"
+            : s.objective === "gather"
+              ? "Gather berries near the village gate"
+              : day === 1
+                ? "Keep exploring or start day 2"
+                : "Explore or rest until morning";
   if ($("mission-title").textContent !== mission)
     $("mission-title").textContent = mission;
   $("next-morning").hidden = !maySkipNight(s) || !!s.interior;
@@ -1179,15 +1211,15 @@ function interact(skipDoor = false) {
         el,
         "Sleep here to recover energy and warmth. You will wake if hunger or danger needs your attention.",
       );
-      if (s.setup && !maySkipNight(s)) {
-        paragraph(el, missionText(s, content));
-        el.append(
-          button("Take a short rest", () => {
-            act(s, content, { type: "rest", ticks: 12 });
-            close();
-          }),
-          button("Get up", close),
-        );
+      el.append(
+        button("Take a short rest", () => {
+          act(s, content, { type: "rest", ticks: 12 });
+          close();
+        }),
+      );
+      if ((s.setup || explorationMission(s)) && !maySkipNight(s)) {
+        paragraph(el, explorationMission(s)?.text ?? missionText(s, content));
+        el.append(button("Get up", close));
         return;
       }
       el.append(
@@ -1687,12 +1719,13 @@ function inventory() {
   );
   const list = document.createElement("div");
   list.className = "scroll";
-  for (const stack of s.state.player.inventory.stacks) {
-    const def = content.items[stack.item]!;
+  const inv = s.state.player.inventory;
+  for (const item of new Set(inv.stacks.map((stack) => stack.item))) {
+    const def = content.items[item]!;
     const row = document.createElement("div");
     row.className = "item";
     const name = document.createElement("span");
-    name.textContent = `${def.name} × ${stack.qty}`;
+    name.textContent = `${def.name} × ${count(inv, item)}`;
     row.append(name);
     if (["food", "remedy", "weapon", "clothing"].includes(def.kind)) {
       const type =
@@ -1713,10 +1746,11 @@ function inventory() {
     if (
       s.state.player.inventory.stacks.length >=
         s.state.player.inventory.slots &&
-      !Object.values(s.state.player.equipped).includes(stack.item)
+      !Object.values(s.state.player.equipped).includes(item)
     ) {
       row.append(
         button("Clear stack", () => {
+          const stack = inv.stacks.findLast((s) => s.item === item)!;
           const confirm = panel(
             "Discard " + stack.qty + " " + def.name + "?",
             "Full satchel",

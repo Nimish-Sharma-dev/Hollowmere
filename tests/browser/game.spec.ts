@@ -25,6 +25,30 @@ import { currentDay } from "../../packages/engine/src/state.ts";
 const content = loadContent(
   fileURLToPath(new URL("../../packages/content/data/", import.meta.url)),
 );
+test("full berry stack and fresh pickups share one usable satchel total", async ({
+  page,
+}) => {
+  const s = newSession(content, null, 12);
+  addItem(s.state.player.inventory, content.items.berries!, 20);
+  s.position = { x: 23, y: 30 };
+  await page.goto("/");
+  await page.evaluate(
+    (save) => localStorage.setItem("hollowmere.save.v1", save),
+    saveSession(s),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Continue saved journey" }).click();
+  await page.locator("#interact").click();
+  await page.locator("#inventory").click();
+  const berries = page.locator(".item").filter({ hasText: "Berries" });
+  await expect(berries).toHaveCount(1);
+  const total = Number(
+    (await berries.locator("span").innerText()).match(/\d+$/)?.[0],
+  );
+  expect(total).toBeGreaterThan(20);
+  await berries.getByRole("button", { name: "Use" }).click();
+  await expect(berries.locator("span")).toHaveText(`Berries × ${total - 1}`);
+});
 test("title, movement, gather, satchel and exact saved continuation", async ({
   page,
 }, info) => {
@@ -69,6 +93,10 @@ test("title, movement, gather, satchel and exact saved continuation", async ({
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await page.getByRole("button", { name: "Rest until morning" }).click();
   await expect(page.locator("#objective")).toContainText("Day 2");
+  await expect(page.locator("#mission-title")).toContainText(
+    "Finish any 2 village jobs (0/2)",
+  );
+  await expect(page.locator("#next-morning")).toBeHidden();
   await page.screenshot({
     path: `artifacts/${info.project.name}-village.png`,
     fullPage: true,
@@ -1009,6 +1037,7 @@ test("the opening sends the traveller to their named contact and berries must re
   await resume(late);
   await page.locator("#next-morning").click();
   await expect(page.locator("#day")).toContainText("Day 2");
+  await expect(page.locator("#next-morning")).toBeHidden();
   await page.locator("#save").click();
   const second = await saved();
   const site = siteFor(second, second.dailyMission!.chapter!.index);
@@ -1030,6 +1059,7 @@ test("the opening sends the traveller to their named contact and berries must re
   await resume(dusk);
   await page.locator("#next-morning").click();
   await expect(page.locator("#day")).toContainText("Day 3");
+  await expect(page.locator("#next-morning")).toBeHidden();
   await page.locator("#journal").click();
   await expect(page.getByRole("dialog")).toContainText(site.result);
   await expect(page.getByRole("dialog")).toContainText("privately");

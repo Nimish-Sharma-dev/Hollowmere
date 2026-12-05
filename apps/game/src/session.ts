@@ -5,7 +5,9 @@ import {
   recordDeed,
   type DailyMission,
 } from "./missions.ts";
-import { roomWalkable, shelterDoors } from "./interiors.ts";
+import { count } from "../../../packages/engine/src/inventory.ts";
+import { creditErrand, validErrands, type ErrandProgress } from "./errands.ts";
+import { roomFeature, roomWalkable, shelterDoors } from "./interiors.ts";
 import type { ContentBundle } from "../../../packages/shared/src/index.ts";
 import { perform } from "../../../packages/engine/src/actions.ts";
 import type { Action } from "../../../packages/engine/src/actions.ts";
@@ -26,6 +28,7 @@ import { SEASONS, WEATHERS } from "../../../packages/shared/src/index.ts";
 export interface Session {
   journey: ReturnType<typeof newJourney>;
   interior?: { id: string; position: Point };
+  errands?: ErrandProgress;
   dailyMission?: DailyMission;
   storyHistory?: StoryRecord[];
   lastHearthMeal?: number;
@@ -122,6 +125,11 @@ export function act(s: Session, content: ContentBundle, action: Action) {
   }
   const dayBefore = currentDay(s.state),
     logBefore = s.state.eventLog.length;
+  const gathered =
+    action.type === "gather"
+      ? content.nodes[s.state.nodes[action.node]!.def]?.yields[0]?.item
+      : undefined;
+  const before = gathered ? count(s.state.player.inventory, gathered) : 0;
   const result = perform(s.state, content, action);
   if (
     result.ok &&
@@ -137,6 +145,21 @@ export function act(s: Session, content: ContentBundle, action: Action) {
     action.item === "berries"
   )
     delete s.objective;
+  if (result.ok && currentDay(s.state) === dayBefore) {
+    if (gathered === "berries" || gathered === "wood" || gathered === "stone")
+      creditErrand(
+        s,
+        gathered,
+        count(s.state.player.inventory, gathered) - before,
+      );
+    if (
+      action.type === "rest" &&
+      action.ticks >= 12 &&
+      s.interior &&
+      roomFeature(s.interior.id, s.interior.position) === "B"
+    )
+      creditErrand(s, "bed", 1);
+  }
   if (result.ok && s.setup && currentDay(s.state) === dayBefore) {
     if (action.type === "gather") {
       const resource = s.state.nodes[action.node]?.def;
@@ -303,6 +326,11 @@ export function loadSession(text: string, content: ContentBundle): Session {
       s.dailyMission.step < 0 ||
       s.dailyMission.step > 2 ||
       !Number.isInteger(s.dailyMission.day))
+  )
+    invalid();
+  if (
+    s.errands !== undefined &&
+    (!s.errands || !validErrands(s.errands, currentDay(state)))
   )
     invalid();
   const chapter = s.dailyMission?.chapter;

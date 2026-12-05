@@ -29,6 +29,60 @@ import {
   maySkipNight,
 } from "../../apps/game/src/missions.ts";
 import { CONFIG } from "../../packages/engine/src/config.ts";
+import {
+  dailyErrands,
+  explorationMission,
+} from "../../apps/game/src/errands.ts";
+
+test("daily quests count fresh pickups and bedside rest, persist and rotate at dawn", () => {
+  const c = loadContent(
+    fileURLToPath(new URL("../../packages/content/data/", import.meta.url)),
+  );
+  let s = newSession(c, null, 0);
+  const initial = dailyErrands(s);
+  assert.deepEqual(
+    initial.map((q) => q.id),
+    ["berries", "wood", "bed"],
+  );
+  s.position = { x: 15, y: 15 };
+  assert.equal(act(s, c, { type: "gather", node: "bush_01" }).ok, false);
+  assert.deepEqual(dailyErrands(s), initial);
+  s.position = { x: 23, y: 30 };
+  assert.ok(act(s, c, { type: "gather", node: "bush_01" }).ok);
+  const after = dailyErrands(s);
+  assert.ok(after[0]!.done >= 2);
+  assert.ok(act(s, c, { type: "use", item: "berries" }).ok);
+  s = loadSession(saveSession(s), c);
+  assert.deepEqual(dailyErrands(s), after);
+  s.interior = { id: "inn", position: { x: 5.5, y: 5.5 } };
+  act(s, c, { type: "rest", ticks: 12 });
+  assert.equal(dailyErrands(s)[2]!.done, 0);
+  s.interior.position = { x: 3.5, y: 2.5 };
+  act(s, c, { type: "rest", ticks: 12 });
+  assert.equal(dailyErrands(s)[2]!.done, 1);
+  s.state.tick = CONFIG.ticksPerDay;
+  assert.deepEqual(
+    dailyErrands(s).map((q) => [q.id, q.done]),
+    [
+      ["wood", 0],
+      ["stone", 0],
+      ["bed", 0],
+    ],
+  );
+  assert.equal(maySkipNight(s), false);
+  assert.match(explorationMission(s)!.text, /Cut firewood/);
+  act(s, c, { type: "rest", ticks: 12 });
+  assert.equal(maySkipNight(s), false);
+  delete s.interior;
+  s.position = { x: 9, y: 19 };
+  while (dailyErrands(s)[0]!.done < 3)
+    assert.ok(act(s, c, { type: "gather", node: "oak_01" }).ok);
+  s = loadSession(saveSession(s), c);
+  assert.equal(maySkipNight(s), true);
+  s.state.tick = CONFIG.ticksPerDay * 2;
+  assert.equal(maySkipNight(s), false);
+  assert.match(explorationMission(s)!.text, /Collect stone/);
+});
 
 test("story rest requires successful mission actions, survives reload and resets at dawn", async () => {
   const c = loadContent(

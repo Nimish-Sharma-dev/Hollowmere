@@ -1,3 +1,4 @@
+import { explorationMission } from "./errands.ts";
 import {
   nextChapter,
   siteFor,
@@ -292,5 +293,7 @@ export function recordDeed(
   m.step++;
 }
 export function maySkipNight(s: Session) {
-  return s.setup ? storyMission(s)!.step === 2 : !s.objective;
+  if (s.setup) return storyMission(s)!.step === 2;
+  const mission = explorationMission(s);
+  return mission ? !mission.next : !s.objective;
 }
